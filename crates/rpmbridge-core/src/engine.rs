@@ -591,6 +591,104 @@ mod tests {
         engine.shutdown();
     }
 
+    fn forza_only(port: u16) -> Config {
+        let mut config = Config::default();
+        config.forza.port = port;
+        config.dirt_rally2.enabled = false;
+        config.truck_simulator.enabled = false;
+        config.ams2.enabled = false;
+        config.assetto_corsa.enabled = false;
+        config
+    }
+
+    type Recorded = (Arc<Mutex<Vec<u8>>>, Arc<Mutex<Vec<Status>>>);
+
+    fn start_recording(config: Config) -> (Engine, Recorded) {
+        let leds = FakeLeds::default();
+        let written = Arc::clone(&leds.0);
+        let statuses: Arc<Mutex<Vec<Status>>> = Arc::default();
+        let statuses_cb = Arc::clone(&statuses);
+        let engine = Engine::start_with(
+            config,
+            Box::new(move || Ok(Some(Box::new(leds.clone()) as Box<dyn LedSink>))),
+            move |s| statuses_cb.lock().expect("lock").push(s.clone()),
+        );
+        (engine, (written, statuses))
+    }
+
+    fn last_status(statuses: &Mutex<Vec<Status>>) -> Option<Status> {
+        statuses.lock().expect("lock").last().cloned()
+    }
+
+    #[test]
+    fn moves_and_stops_listeners_when_the_config_changes() {
+        let (first, second) = (free_port(), free_port());
+        let (engine, (written, statuses)) = start_recording(forza_only(first));
+        let sender = UdpSocket::bind("127.0.0.1:0").expect("socket");
+        let packet = forza_packet(6800.0, 8000.0);
+        assert!(wait_for(|| {
+            sender.send_to(&packet, ("127.0.0.1", first)).expect("send");
+            written.lock().expect("lock").last() == Some(&0b0_0111)
+        }));
+
+        // New port: the old one is released and the new one is used.
+        engine.set_config(forza_only(second));
+        assert!(wait_for(|| UdpSocket::bind(("127.0.0.1", first)).is_ok()));
+        assert!(wait_for(|| {
+            sender
+                .send_to(&packet, ("127.0.0.1", second))
+                .expect("send");
+            last_status(&statuses).is_some_and(|s| {
+                s.listeners[0].address.as_deref() == Some(&format!("127.0.0.1:{second}"))
+                    && s.listeners[0].receiving
+            })
+        }));
+
+        // Disabled: the port is released and the game shows as off.
+        let mut off = forza_only(second);
+        off.forza.enabled = false;
+        engine.set_config(off);
+        assert!(wait_for(|| UdpSocket::bind(("127.0.0.1", second)).is_ok()));
+        assert!(wait_for(|| {
+            last_status(&statuses).is_some_and(|s| !s.listeners[0].enabled)
+        }));
+        engine.shutdown();
+    }
+
+    #[test]
+    fn turns_the_leds_off_when_data_stops() {
+        let port = free_port();
+        let (engine, (written, statuses)) = start_recording(forza_only(port));
+        let sender = UdpSocket::bind("127.0.0.1:0").expect("socket");
+        let packet = forza_packet(6800.0, 8000.0);
+        assert!(wait_for(|| {
+            sender.send_to(&packet, ("127.0.0.1", port)).expect("send");
+            written.lock().expect("lock").last() == Some(&0b0_0111)
+        }));
+        // No more packets: after STALE_AFTER the sample is dropped and the LEDs go off.
+        assert!(wait_for(|| {
+            written.lock().expect("lock").last() == Some(&0)
+                && last_status(&statuses)
+                    .is_some_and(|s| s.active.is_none() && !s.listeners[0].receiving)
+        }));
+        engine.shutdown();
+    }
+
+    #[test]
+    fn test_mode_runs_the_pattern_and_ends() {
+        let (engine, (written, statuses)) = start_recording(forza_only(free_port()));
+        engine.test_leds();
+        assert!(wait_for(|| {
+            last_status(&statuses).is_some_and(|s| s.testing)
+                && written.lock().expect("lock").contains(&ALL_ON)
+        }));
+        assert!(wait_for(|| {
+            last_status(&statuses).is_some_and(|s| !s.testing)
+        }));
+        assert_eq!(written.lock().expect("lock").last(), Some(&0));
+        engine.shutdown();
+    }
+
     #[test]
     fn test_pattern_fills_empties_and_flashes() {
         let at = |step: u32| test_pattern(TEST_STEP * step);
