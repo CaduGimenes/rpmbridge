@@ -7,7 +7,6 @@ pub mod forza;
 pub mod scs;
 
 use std::net::{SocketAddr, UdpSocket};
-use std::path::PathBuf;
 use std::time::Instant;
 
 use serde::Serialize;
@@ -93,7 +92,6 @@ impl Game {
                 );
                 Box::new(assetto_corsa::Session::new(
                     server,
-                    Some(learned_rpm_path()),
                     assetto_corsa::car_files(&games),
                 ))
             }
@@ -138,11 +136,6 @@ impl Sample {
             0.0
         }
     }
-}
-
-/// Where the max RPM learned per Assetto Corsa car is kept, next to the config file.
-fn learned_rpm_path() -> PathBuf {
-    crate::config::Config::default_path().with_file_name("assetto_corsa_rpm.json")
 }
 
 pub(crate) fn f32_le(buf: &[u8], offset: usize) -> Option<f32> {

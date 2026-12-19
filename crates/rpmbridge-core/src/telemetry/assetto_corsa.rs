@@ -11,10 +11,9 @@
 //!
 //! The protocol has no max RPM. The RPM Bridge app for Assetto Corsa (a Python app that runs in
 //! the game, `packaging/assetto-corsa`) reads it from the game's shared memory and writes it to
-//! `apps/python/rpmbridge/car.json` in the game folder. Without that app, the max RPM is learned
-//! per car (the highest RPM seen) and kept in a file.
+//! `apps/python/rpmbridge/car.json` in the game folder. Without that app the max RPM is unknown
+//! and the LEDs stay off.
 
-use std::collections::BTreeMap;
 use std::fs;
 use std::io;
 use std::net::{SocketAddr, UdpSocket};
@@ -54,7 +53,6 @@ const OP_DISMISS: i32 = 3;
 const RETRY_INTERVAL: Duration = Duration::from_secs(2);
 /// No data for this long means the session ended (game closed, back to the menu).
 const DATA_TIMEOUT: Duration = Duration::from_secs(3);
-const SAVE_INTERVAL: Duration = Duration::from_secs(5);
 
 fn request(operation: i32) -> [u8; 12] {
     let mut p = [0u8; 12];
@@ -138,63 +136,6 @@ pub fn car_files(games: &[PathBuf]) -> Vec<PathBuf> {
         .collect()
 }
 
-/// The highest RPM seen per car, saved as JSON.
-struct LearnedRpm {
-    path: Option<PathBuf>,
-    cars: BTreeMap<String, f32>,
-    dirty: bool,
-    last_save: Option<Instant>,
-}
-
-impl LearnedRpm {
-    fn load(path: Option<PathBuf>) -> Self {
-        let cars = path
-            .as_ref()
-            .and_then(|p| fs::read_to_string(p).ok())
-            .and_then(|s| serde_json::from_str(&s).ok())
-            .unwrap_or_default();
-        Self {
-            path,
-            cars,
-            dirty: false,
-            last_save: None,
-        }
-    }
-
-    fn max(&self, car: &str) -> f32 {
-        self.cars.get(car).copied().unwrap_or(0.0)
-    }
-
-    /// Records `rpm` for `car` and returns the max RPM to use.
-    fn observe(&mut self, car: &str, rpm: f32) -> f32 {
-        let known = self.max(car);
-        if rpm.is_finite() && rpm > known {
-            self.cars.insert(car.to_owned(), rpm);
-            self.dirty = true;
-            return rpm;
-        }
-        known
-    }
-
-    fn save(&mut self, now: Instant, force: bool) {
-        let due = self
-            .last_save
-            .is_none_or(|t| now.duration_since(t) >= SAVE_INTERVAL);
-        let Some(path) = &self.path else { return };
-        if !self.dirty || !(force || due) {
-            return;
-        }
-        if let Ok(json) = serde_json::to_string_pretty(&self.cars) {
-            if let Some(dir) = path.parent() {
-                let _ = fs::create_dir_all(dir);
-            }
-            let _ = fs::write(path, json);
-        }
-        self.dirty = false;
-        self.last_save = Some(now);
-    }
-}
-
 enum State {
     /// Sending handshakes until the game answers.
     Connecting { last_try: Option<Instant> },
@@ -211,18 +152,15 @@ enum State {
 pub struct Session {
     server: SocketAddr,
     state: State,
-    learned: LearnedRpm,
     car_files: Vec<PathBuf>,
 }
 
 impl Session {
-    /// `learned_path` keeps the max RPM learned per car (`None` keeps it only in memory);
-    /// `car_files` are where the in-game app may write the exact max RPM.
-    pub fn new(server: SocketAddr, learned_path: Option<PathBuf>, car_files: Vec<PathBuf>) -> Self {
+    /// `car_files` are where the in-game app may write the max RPM.
+    pub fn new(server: SocketAddr, car_files: Vec<PathBuf>) -> Self {
         Self {
             server,
             state: State::Connecting { last_try: None },
-            learned: LearnedRpm::load(learned_path),
             car_files,
         }
     }
@@ -250,10 +188,8 @@ impl super::Session for Session {
                 *app_checked = Some(now);
                 *app_max = app_max_rpm(&self.car_files, car);
             }
-            let learned = self.learned.observe(car, rpm);
-            self.learned.save(now, false);
-            // The app's value is exact; the learned one is only a fallback.
-            let max_rpm = app_max.unwrap_or(learned);
+            // Without the in-game app the max RPM is unknown: 0 keeps the LEDs off.
+            let max_rpm = app_max.unwrap_or(0.0);
             return Some(Sample {
                 game: Game::AssettoCorsa,
                 rpm,
@@ -285,7 +221,6 @@ impl super::Session for Session {
             }
             State::Subscribed { last_data, .. } => {
                 if now.duration_since(*last_data) >= DATA_TIMEOUT {
-                    self.learned.save(now, true);
                     self.state = State::Connecting { last_try: None };
                 }
             }
@@ -296,7 +231,6 @@ impl super::Session for Session {
         if matches!(self.state, State::Subscribed { .. }) {
             self.send(socket, OP_DISMISS);
         }
-        self.learned.save(Instant::now(), true);
     }
 }
 
@@ -342,18 +276,12 @@ mod tests {
     }
 
     #[test]
-    fn handshakes_subscribes_and_learns_the_rev_limit() {
+    fn handshakes_and_subscribes_without_guessing_the_rev_limit() {
         let game = UdpSocket::bind("127.0.0.1:0").expect("bind");
         game.set_read_timeout(Some(Duration::from_secs(2)))
             .expect("timeout");
         let app = UdpSocket::bind("127.0.0.1:0").expect("bind");
-        let store = std::env::temp_dir().join(format!("rpmbridge-ac-{}.json", std::process::id()));
-        fs::remove_file(&store).ok();
-        let mut session = Session::new(
-            game.local_addr().expect("address"),
-            Some(store.clone()),
-            Vec::new(),
-        );
+        let mut session = Session::new(game.local_addr().expect("address"), Vec::new());
         let now = Instant::now();
         let mut buf = [0u8; 64];
 
@@ -372,36 +300,19 @@ mod tests {
         let (n, _) = game.recv_from(&mut buf).expect("subscribe");
         assert_eq!(&buf[..n], &request(OP_SUBSCRIBE_UPDATE));
 
-        let s = session
-            .packet(&car_info_packet(5000.0, 3, 80.0), &app, now)
-            .expect("sample");
-        assert_eq!(s.gear, Some(2));
-        assert!((s.max_rpm - 5000.0).abs() < f32::EPSILON);
-        let s = session
-            .packet(&car_info_packet(7200.0, 3, 90.0), &app, now)
-            .expect("sample");
-        assert!((s.max_rpm - 7200.0).abs() < f32::EPSILON);
-        let s = session
-            .packet(&car_info_packet(6000.0, 3, 95.0), &app, now)
-            .expect("sample");
-        assert!((s.max_rpm - 7200.0).abs() < f32::EPSILON);
+        // No in-game app: the max RPM stays unknown however high the revs go.
+        for rpm in [900.0, 7200.0, 6000.0] {
+            let s = session
+                .packet(&car_info_packet(rpm, 3, 80.0), &app, now)
+                .expect("sample");
+            assert_eq!(s.gear, Some(2));
+            assert!(s.max_rpm.abs() < f32::EPSILON);
+            assert!(!s.driving);
+        }
 
         session.close(&app);
         let (n, _) = game.recv_from(&mut buf).expect("dismiss");
         assert_eq!(&buf[..n], &request(OP_DISMISS));
-
-        // The learned limit survives a restart.
-        let mut session = Session::new(
-            game.local_addr().expect("address"),
-            Some(store.clone()),
-            Vec::new(),
-        );
-        session.packet(&response("ks_mazda_mx5_cup"), &app, now);
-        let s = session
-            .packet(&car_info_packet(3000.0, 2, 40.0), &app, now)
-            .expect("sample");
-        assert!((s.max_rpm - 7200.0).abs() < f32::EPSILON);
-        fs::remove_file(store).ok();
     }
 
     #[test]
@@ -415,7 +326,7 @@ mod tests {
         fs::write(&files[0], r#"{"car": "ks_mazda_mx5_cup", "max_rpm": 7500}"#).expect("write");
         let game = UdpSocket::bind("127.0.0.1:0").expect("bind");
         let app = UdpSocket::bind("127.0.0.1:0").expect("bind");
-        let mut session = Session::new(game.local_addr().expect("address"), None, files.clone());
+        let mut session = Session::new(game.local_addr().expect("address"), files.clone());
         let now = Instant::now();
         session.packet(&response("ks_mazda_mx5_cup"), &app, now);
         let s = session
@@ -423,12 +334,13 @@ mod tests {
             .expect("sample");
         assert!((s.max_rpm - 7500.0).abs() < f32::EPSILON);
 
-        // Another car: the file doesn't match, so fall back to the learned value.
+        // Another car: the file doesn't match, so the max RPM is unknown and the LEDs stay off.
         session.packet(&response("other_car"), &app, now);
         let s = session
             .packet(&car_info_packet(3000.0, 2, 40.0), &app, now)
             .expect("sample");
-        assert!((s.max_rpm - 3000.0).abs() < f32::EPSILON);
+        assert!(s.max_rpm.abs() < f32::EPSILON);
+        assert!(!s.driving);
         fs::remove_dir_all(dir).ok();
     }
 
@@ -438,7 +350,7 @@ mod tests {
         game.set_read_timeout(Some(Duration::from_secs(2)))
             .expect("timeout");
         let app = UdpSocket::bind("127.0.0.1:0").expect("bind");
-        let mut session = Session::new(game.local_addr().expect("address"), None, Vec::new());
+        let mut session = Session::new(game.local_addr().expect("address"), Vec::new());
         let start = Instant::now();
         let mut buf = [0u8; 64];
         session.packet(&response("car"), &app, start);
