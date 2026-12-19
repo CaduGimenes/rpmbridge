@@ -6,6 +6,8 @@ git_only = true
 release_always = false
 semver_check = false
 release = false
+# While on 0.x, `feat` bumps the minor version (0.1.x -> 0.2.0) and `fix` the patch.
+features_always_increment_minor = true
 
 [[package]]
 name = "rpmbridge"
@@ -16,3 +18,22 @@ changelog_path = "./CHANGELOG.md"
 changelog_include = ["rpmbridge-core"]
 git_tag_name = "v{{ version }}"
 git_release_name = "v{{ version }}"
+# The release stays a draft until the Release assets workflow has attached and attested every
+# file; it publishes it afterwards. This keeps releases complete and allows immutable releases.
+git_release_draft = true
+git_release_body = """
+{{ changelog }}
+
+## Install
+
+Download `rpmbridge-{{ version }}-x86_64.AppImage`, make it executable and run it. The
+`x86_64-unknown-linux-gnu` tarball has just the binary and needs `webkit2gtk-4.1` installed.
+See the [README](https://github.com/CaduGimenes/rpmbridge#install) for details.
+
+## Verify
+
+```sh
+sha256sum -c SHA256SUMS --ignore-missing
+gh attestation verify rpmbridge-{{ version }}-x86_64.AppImage --repo CaduGimenes/rpmbridge
+```
+"""
