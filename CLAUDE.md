@@ -13,6 +13,9 @@ See README.md (usage) and CONTRIBUTING.md (layout, language, commits, releases).
 - Release files (AppImage, tarball, SHA256SUMS, attestations) are built only by the
   `Release assets` workflow, after a release is cut, and it publishes the draft release.
   Don't build them on PRs or locally.
+- The updater (`src-tauri/src/updates.rs`) reads `latest.json` from the latest release; the
+  workflow signs the AppImage with the `TAURI_SIGNING_*` secrets. Never change
+  `plugins.updater.pubkey` unless rotating the key (see CONTRIBUTING.md).
 - Actions are pinned by commit SHA with the version in a comment; Dependabot keeps them updated.
 - New logic goes in `rpmbridge-core` with tests; `src-tauri` only bridges to the UI.
 - The app runs on the gaming PC (CachyOS). On the dev server, build through Docker (local image

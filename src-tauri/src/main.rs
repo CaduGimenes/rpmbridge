@@ -3,6 +3,8 @@
 //! The UI calls the commands below and listens to the `status` event, emitted by the engine
 //! thread whenever the state changes.
 
+mod updates;
+
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
@@ -30,15 +32,18 @@ impl AppState {
         *self.config.lock().unwrap_or_else(PoisonError::into_inner) = config.clone();
         Ok(config)
     }
+
+    fn config(&self) -> Config {
+        self.config
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
 }
 
 #[tauri::command]
 fn get_config(state: State<'_, AppState>) -> Config {
-    state
-        .config
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .clone()
+    state.config()
 }
 
 /// Saves and applies a new configuration, returning it after sanitization.
@@ -47,12 +52,13 @@ fn set_config(state: State<'_, AppState>, config: Config) -> Result<Config, Prob
     state.apply(config)
 }
 
+/// Restores the default game and LED settings, keeping the UI preferences.
 #[tauri::command]
 fn reset_config(state: State<'_, AppState>) -> Result<Config, Problem> {
-    // Keep the chosen language when resetting the LED and game settings.
-    let language = get_config(state.clone()).language;
+    let current = state.config();
     state.apply(Config {
-        language,
+        language: current.language,
+        check_updates: current.check_updates,
         ..Config::default()
     })
 }
@@ -72,6 +78,8 @@ fn test_leds(state: State<'_, AppState>) {
 
 fn main() {
     let app = tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let config_path = Config::default_path();
             let config = Config::load_or_default(&config_path);
@@ -85,6 +93,7 @@ fn main() {
                 config: Mutex::new(config),
                 config_path,
             });
+            app.manage(updates::PendingUpdate::default());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -92,7 +101,11 @@ fn main() {
             set_config,
             reset_config,
             test_leds,
-            install_udev_rule
+            install_udev_rule,
+            updates::app_info,
+            updates::check_update,
+            updates::install_update,
+            updates::open_release_page
         ])
         .build(tauri::generate_context!())
         .expect("failed to build the Tauri application");
