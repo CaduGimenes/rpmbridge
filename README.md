@@ -17,6 +17,10 @@ Real shift lights on Linux and Windows: lights up the **Logitech G29 rev LEDs** 
 (Rust + [Tauri 2](https://tauri.app)).
 The UI is available in English and Brazilian Portuguese.
 
+<p align="center">
+  <img src="assets/screenshot.png" alt="RPM Bridge showing Forza Horizon 5 at 6,900 RPM with three LEDs lit" width="560" />
+</p>
+
 > **Status:** early versions. Bug reports and feedback from other setups are very welcome:
 > [open an issue](https://github.com/CaduGimenes/rpmbridge/issues/new/choose).
 
@@ -196,6 +200,15 @@ the build you run is used. To remove it, delete that file.
 The plugin reads the port from the app's settings when the game starts, so restart the game after
 changing it. Under Proton it can't see the Linux settings and always uses the default port,
 `20900`.
+
+## Troubleshooting
+
+- _The LEDs don't light up:_ check that the app shows the wheel as connected and that the mode
+  switch is on PS3/PC (Linux) or PC/PS4 (Windows). On Linux, if the app says it has no
+  permission, click **Fix permissions** or install the udev rule.
+- _A game stays on "Waiting":_ its telemetry isn't on, or the port doesn't match. See the game's
+  section above.
+- _ETS2/ATS under Proton:_ the plugin always uses the default port; see the ETS2/ATS section.
 
 ## Building from source
 
