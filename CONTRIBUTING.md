@@ -22,7 +22,7 @@ is already part of Windows 10 and 11. The LED code for each system lives in
 | `src-tauri`             | Tauri app: window, commands and the bridge between core and UI                            |
 | `ui`                    | Plain HTML/CSS/JS UI, no bundler; translations live in `ui/i18n.js`                       |
 | `assets`                | Logo and icon sources (SVG)                                                               |
-| `packaging`             | udev rule and distribution files                                                          |
+| `packaging`             | udev rule, the in-game app for Assetto Corsa, and distribution files                      |
 
 ## Before opening a PR
 

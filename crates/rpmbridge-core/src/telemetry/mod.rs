@@ -86,10 +86,17 @@ impl Game {
     /// A session for one listener. `server` is the game's address for [`Transport::Connect`].
     pub fn session(self, server: SocketAddr) -> Box<dyn Session> {
         match self {
-            Self::AssettoCorsa => Box::new(assetto_corsa::Session::new(
-                server,
-                Some(learned_rpm_path()),
-            )),
+            Self::AssettoCorsa => {
+                let games = crate::steam::find_apps(
+                    &crate::steam::steam_roots(),
+                    &[assetto_corsa::GAME_FOLDER],
+                );
+                Box::new(assetto_corsa::Session::new(
+                    server,
+                    Some(learned_rpm_path()),
+                    assetto_corsa::car_files(&games),
+                ))
+            }
             _ => Box::new(Stateless(self)),
         }
     }

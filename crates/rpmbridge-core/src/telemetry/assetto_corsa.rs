@@ -9,16 +9,32 @@
 //! | 68     | `f32` | engine RPM                            |
 //! | 76     | `i32` | gear: 0 = reverse, 1 = neutral, 2 = 1st |
 //!
-//! The protocol has no max RPM, so it's learned per car (the highest RPM seen) and kept in a
-//! file, so each car only needs to reach its rev limiter once.
+//! The protocol has no max RPM. The RPM Bridge app for Assetto Corsa (a Python app that runs in
+//! the game, `packaging/assetto-corsa`) reads it from the game's shared memory and writes it to
+//! `apps/python/rpmbridge/car.json` in the game folder. Without that app, the max RPM is learned
+//! per car (the highest RPM seen) and kept in a file.
 
 use std::collections::BTreeMap;
 use std::fs;
+use std::io;
 use std::net::{SocketAddr, UdpSocket};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use serde::Deserialize;
+
 use super::{f32_le, i32_le, Game, Sample};
+
+/// The game folder under `steamapps/common`.
+pub const GAME_FOLDER: &str = "assettocorsa";
+/// The in-game app, installed as `apps/python/rpmbridge/rpmbridge.py`.
+pub const APP_SOURCE: &str =
+    include_str!("../../../../packaging/assetto-corsa/rpmbridge/rpmbridge.py");
+const APP_DIR: &str = "apps/python/rpmbridge";
+const APP_FILE: &str = "rpmbridge.py";
+const CAR_FILE: &str = "car.json";
+/// How often to look at the app's file while driving.
+const CAR_FILE_INTERVAL: Duration = Duration::from_secs(2);
 
 pub const CAR_INFO_LEN: usize = 328;
 /// Handshake responses: the car and track names are UTF-16 (408 bytes); older docs show
@@ -86,6 +102,42 @@ pub fn car_info(packet: &[u8]) -> Option<(f32, i8, f32)> {
     ))
 }
 
+/// Copies the in-game app into each Assetto Corsa install. Returns the installed files.
+pub fn install_app(games: &[PathBuf]) -> io::Result<Vec<PathBuf>> {
+    let mut installed = Vec::new();
+    for game in games {
+        let dir = game.join(APP_DIR);
+        fs::create_dir_all(&dir)?;
+        let path = dir.join(APP_FILE);
+        fs::write(&path, APP_SOURCE)?;
+        installed.push(path);
+    }
+    Ok(installed)
+}
+
+/// What the in-game app writes.
+#[derive(Debug, Deserialize)]
+struct CarFile {
+    car: String,
+    max_rpm: f32,
+}
+
+/// The max RPM the in-game app reported for `car`, if any install has it.
+fn app_max_rpm(car_files: &[PathBuf], car: &str) -> Option<f32> {
+    car_files.iter().find_map(|path| {
+        let file: CarFile = serde_json::from_str(&fs::read_to_string(path).ok()?).ok()?;
+        (file.car == car && file.max_rpm > 0.0).then_some(file.max_rpm)
+    })
+}
+
+/// The files the in-game app writes, one per install.
+pub fn car_files(games: &[PathBuf]) -> Vec<PathBuf> {
+    games
+        .iter()
+        .map(|g| g.join(APP_DIR).join(CAR_FILE))
+        .collect()
+}
+
 /// The highest RPM seen per car, saved as JSON.
 struct LearnedRpm {
     path: Option<PathBuf>,
@@ -145,12 +197,13 @@ impl LearnedRpm {
 
 enum State {
     /// Sending handshakes until the game answers.
-    Connecting {
-        last_try: Option<Instant>,
-    },
+    Connecting { last_try: Option<Instant> },
     Subscribed {
         car: String,
         last_data: Instant,
+        /// Max RPM reported by the in-game app, and when its file was last read.
+        app_max: Option<f32>,
+        app_checked: Option<Instant>,
     },
 }
 
@@ -159,15 +212,18 @@ pub struct Session {
     server: SocketAddr,
     state: State,
     learned: LearnedRpm,
+    car_files: Vec<PathBuf>,
 }
 
 impl Session {
-    /// `learned_path` keeps the max RPM learned per car (`None` keeps it only in memory).
-    pub fn new(server: SocketAddr, learned_path: Option<PathBuf>) -> Self {
+    /// `learned_path` keeps the max RPM learned per car (`None` keeps it only in memory);
+    /// `car_files` are where the in-game app may write the exact max RPM.
+    pub fn new(server: SocketAddr, learned_path: Option<PathBuf>, car_files: Vec<PathBuf>) -> Self {
         Self {
             server,
             state: State::Connecting { last_try: None },
             learned: LearnedRpm::load(learned_path),
+            car_files,
         }
     }
 
@@ -180,12 +236,24 @@ impl Session {
 impl super::Session for Session {
     fn packet(&mut self, packet: &[u8], socket: &UdpSocket, now: Instant) -> Option<Sample> {
         if let Some((rpm, gear, speed_kmh)) = car_info(packet) {
-            let State::Subscribed { car, last_data } = &mut self.state else {
+            let State::Subscribed {
+                car,
+                last_data,
+                app_max,
+                app_checked,
+            } = &mut self.state
+            else {
                 return None;
             };
             *last_data = now;
-            let max_rpm = self.learned.observe(car, rpm);
+            if app_checked.is_none_or(|t| now.duration_since(t) >= CAR_FILE_INTERVAL) {
+                *app_checked = Some(now);
+                *app_max = app_max_rpm(&self.car_files, car);
+            }
+            let learned = self.learned.observe(car, rpm);
             self.learned.save(now, false);
+            // The app's value is exact; the learned one is only a fallback.
+            let max_rpm = app_max.unwrap_or(learned);
             return Some(Sample {
                 game: Game::AssettoCorsa,
                 rpm,
@@ -200,6 +268,8 @@ impl super::Session for Session {
             self.state = State::Subscribed {
                 car,
                 last_data: now,
+                app_max: None,
+                app_checked: None,
             };
         }
         None
@@ -279,7 +349,11 @@ mod tests {
         let app = UdpSocket::bind("127.0.0.1:0").expect("bind");
         let store = std::env::temp_dir().join(format!("rpmbridge-ac-{}.json", std::process::id()));
         fs::remove_file(&store).ok();
-        let mut session = Session::new(game.local_addr().expect("address"), Some(store.clone()));
+        let mut session = Session::new(
+            game.local_addr().expect("address"),
+            Some(store.clone()),
+            Vec::new(),
+        );
         let now = Instant::now();
         let mut buf = [0u8; 64];
 
@@ -317,7 +391,11 @@ mod tests {
         assert_eq!(&buf[..n], &request(OP_DISMISS));
 
         // The learned limit survives a restart.
-        let mut session = Session::new(game.local_addr().expect("address"), Some(store.clone()));
+        let mut session = Session::new(
+            game.local_addr().expect("address"),
+            Some(store.clone()),
+            Vec::new(),
+        );
         session.packet(&response("ks_mazda_mx5_cup"), &app, now);
         let s = session
             .packet(&car_info_packet(3000.0, 2, 40.0), &app, now)
@@ -327,12 +405,40 @@ mod tests {
     }
 
     #[test]
+    fn prefers_the_in_game_app_max_rpm() {
+        let dir = std::env::temp_dir().join(format!("rpmbridge-ac-app-{}", std::process::id()));
+        fs::remove_dir_all(&dir).ok();
+        let installed = install_app(std::slice::from_ref(&dir)).expect("install");
+        assert_eq!(fs::read_to_string(&installed[0]).expect("read"), APP_SOURCE);
+
+        let files = car_files(std::slice::from_ref(&dir));
+        fs::write(&files[0], r#"{"car": "ks_mazda_mx5_cup", "max_rpm": 7500}"#).expect("write");
+        let game = UdpSocket::bind("127.0.0.1:0").expect("bind");
+        let app = UdpSocket::bind("127.0.0.1:0").expect("bind");
+        let mut session = Session::new(game.local_addr().expect("address"), None, files.clone());
+        let now = Instant::now();
+        session.packet(&response("ks_mazda_mx5_cup"), &app, now);
+        let s = session
+            .packet(&car_info_packet(3000.0, 2, 40.0), &app, now)
+            .expect("sample");
+        assert!((s.max_rpm - 7500.0).abs() < f32::EPSILON);
+
+        // Another car: the file doesn't match, so fall back to the learned value.
+        session.packet(&response("other_car"), &app, now);
+        let s = session
+            .packet(&car_info_packet(3000.0, 2, 40.0), &app, now)
+            .expect("sample");
+        assert!((s.max_rpm - 3000.0).abs() < f32::EPSILON);
+        fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
     fn reconnects_when_data_stops() {
         let game = UdpSocket::bind("127.0.0.1:0").expect("bind");
         game.set_read_timeout(Some(Duration::from_secs(2)))
             .expect("timeout");
         let app = UdpSocket::bind("127.0.0.1:0").expect("bind");
-        let mut session = Session::new(game.local_addr().expect("address"), None);
+        let mut session = Session::new(game.local_addr().expect("address"), None, Vec::new());
         let start = Instant::now();
         let mut buf = [0u8; 64];
         session.packet(&response("car"), &app, start);
