@@ -39,7 +39,8 @@ ls /sys/class/leds | grep RPM
 ## Install
 
 1. Download `rpmbridge-<version>-x86_64.AppImage` from the
-   [latest release](https://github.com/CaduGimenes/rpmbridge/releases).
+   [latest release](https://github.com/CaduGimenes/rpmbridge/releases). Optionally check it
+   against `SHA256SUMS`: `sha256sum -c SHA256SUMS --ignore-missing`.
 2. Make it executable and run it:
 
    ```sh
@@ -52,6 +53,15 @@ ls /sys/class/leds | grep RPM
 3. The first time, the app will say it has no permission to control the LEDs. Click
    **Fix permissions** and enter your password: it installs a udev rule that lets regular
    users drive the wheel's RPM LEDs (and nothing else). This is only needed once.
+
+<details>
+<summary>Using the tarball instead of the AppImage</summary>
+
+`rpmbridge-<version>-x86_64-linux.tar.gz` has just the binary (a few MB) and the udev rule. It
+uses the system WebKitGTK, so install `webkit2gtk-4.1` first (`libwebkit2gtk-4.1-0` on
+Debian/Ubuntu), then extract it and run `./rpmbridge`.
+
+</details>
 
 <details>
 <summary>Installing the udev rule by hand</summary>

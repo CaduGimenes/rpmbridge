@@ -1,0 +1,66 @@
+name: Release assets
+
+# Builds the release files on Ubuntu 22.04 (old glibc, so they run on older and newer distros)
+# and attaches them to the GitHub release of a tag:
+#   rpmbridge-<version>-x86_64.AppImage  self-contained app
+#   rpmbridge-<version>-x86_64-linux.tar.gz  binary + udev rule (needs webkit2gtk-4.1 installed)
+#   99-rpmbridge-leds.rules  udev rule for manual installs
+#   SHA256SUMS  checksums of all of the above
+# Called by release.yml after a release; can also be run by hand to (re)build a tag's files.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, e.g. v0.1.1
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build and upload release files
+    runs-on: ubuntu-22.04
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev librsvg2-dev file
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build the app and the AppImage
+        env:
+          # linuxdeploy is itself an AppImage: extract it instead of mounting, so no FUSE is needed.
+          APPIMAGE_EXTRACT_AND_RUN: 1
+          # linuxdeploy's bundled strip can't handle newer ELF sections; the binary is already stripped.
+          NO_STRIP: true
+        run: npx --yes @tauri-apps/cli@2 build --bundles appimage
+      - name: Package files and checksums
+        run: |
+          version="${TAG#v}"
+          pkg="rpmbridge-${version}-x86_64-linux"
+          mkdir -p "dist/${pkg}"
+          cp target/release/rpmbridge packaging/99-rpmbridge-leds.rules README.md LICENSE "dist/${pkg}/"
+          tar -C dist -czf "dist/${pkg}.tar.gz" "${pkg}"
+          rm -rf "dist/${pkg}"
+          cp target/release/bundle/appimage/*.AppImage "dist/rpmbridge-${version}-x86_64.AppImage"
+          cp packaging/99-rpmbridge-leds.rules dist/
+          (cd dist && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
