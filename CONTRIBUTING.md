@@ -1,25 +1,26 @@
-# Contribuindo
+# Contributing
 
-## Ambiente
+## Setup
 
 ```sh
 # Arch / CachyOS
 sudo pacman -S --needed base-devel rustup webkit2gtk-4.1 xdotool librsvg nodejs npm
 rustup default stable
-npm install        # instala commitlint, prettier e o hook de commit (husky)
+npm install        # commitlint, Prettier and the commit hook (husky)
 ```
 
-## Estrutura
+## Layout
 
-| Caminho                 | O que é                                                                        |
-| ----------------------- | ------------------------------------------------------------------------------ |
-| `crates/rpmbridge-core` | Lógica sem interface: parsers de telemetria, cálculo dos LEDs, acesso ao sysfs |
-| `src-tauri`             | App Tauri: janela, comandos e ponte entre o core e a interface                 |
-| `ui`                    | Interface em HTML/CSS/JS puro, sem bundler                                     |
-| `packaging`             | Regra udev e arquivos de distribuição                                          |
-| `scripts`               | Scripts usados pelo release                                                    |
+| Path                    | What it is                                                          |
+| ----------------------- | ------------------------------------------------------------------- |
+| `crates/rpmbridge-core` | GUI-free logic: telemetry parsers, LED mapping, sysfs access        |
+| `src-tauri`             | Tauri app: window, commands and the bridge between core and UI      |
+| `ui`                    | Plain HTML/CSS/JS UI, no bundler; translations live in `ui/i18n.js` |
+| `assets`                | Logo and icon sources (SVG)                                         |
+| `packaging`             | udev rule and distribution files                                    |
+| `scripts`               | Scripts used by the release workflow                                |
 
-## Antes de abrir um PR
+## Before opening a PR
 
 ```sh
 cargo fmt --all
@@ -28,38 +29,45 @@ cargo test --workspace
 npx prettier --check .
 ```
 
-## Commits e versões
+## Language
 
-Commits e comentários de código são **em inglês**, no formato
-[Conventional Commits](https://www.conventionalcommits.org/), validados pelo commitlint (hook local
-e CI). Os PRs são integrados com **squash merge**, então o título do PR vira o commit na `main` e
-também precisa seguir o formato.
+Everything is written in English first: code, comments, commits, docs and UI strings. The UI
+ships with English and Brazilian Portuguese; when adding a UI string, add the key to both
+dictionaries in `ui/i18n.js`. Errors coming from Rust are sent as codes (`Problem`) and
+translated in the UI.
 
-| Tipo                                                               | Efeito na próxima versão (enquanto 0.x)       |
-| ------------------------------------------------------------------ | --------------------------------------------- |
-| `fix:`                                                             | patch (0.1.**1**)                             |
-| `feat:`                                                            | patch (0.1.**1**); a partir da 1.0, minor     |
-| `feat!:` ou rodapé `BREAKING CHANGE:`                              | minor (0.**2**.0); a partir da 1.0, major     |
-| `docs:`, `chore:`, `ci:`, `refactor:`, `test:`, `build:`, `style:` | entram no changelog, sem nova versão sozinhos |
+## Commits and versions
 
-Exemplos:
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/) and are checked by
+commitlint (local hook and CI). PRs are squash-merged, so the PR title becomes the commit on
+`main` and must follow the same format.
+
+| Type                                                               | Next version (while 0.x)                         |
+| ------------------------------------------------------------------ | ------------------------------------------------ |
+| `fix:`                                                             | patch (0.1.**1**)                                |
+| `feat:`                                                            | patch (0.1.**1**); minor from 1.0                |
+| `feat!:` or a `BREAKING CHANGE:` footer                            | minor (0.**2**.0); major from 1.0                |
+| `docs:`, `chore:`, `ci:`, `refactor:`, `test:`, `build:`, `style:` | listed in the changelog, no release on their own |
+
+Examples:
 
 ```
 feat(forza): show current gear in the UI
 fix(leds): reconnect when the wheel is plugged back in
 ```
 
-### Como sai uma release
+### How a release happens
 
-1. A cada push na `main`, o [release-plz](https://release-plz.dev) abre ou atualiza um PR
-   `chore: release vX.Y.Z` com a nova versão no `Cargo.toml` e o `CHANGELOG.md`.
-2. Ao dar merge nesse PR, ele cria a tag `vX.Y.Z` e a release no GitHub.
-3. O workflow compila o binário no Arch Linux e anexa o `.tar.gz` à release.
+1. On every push to `main`, [release-plz](https://release-plz.dev) opens or updates a
+   `chore: release vX.Y.Z` PR with the new version in `Cargo.toml` and `CHANGELOG.md`.
+2. Merging that PR creates the `vX.Y.Z` tag and the GitHub release.
+3. The workflow builds the AppImage on Ubuntu 22.04 and attaches it to the release, together
+   with the udev rule. To build it locally: `scripts/build-appimage.sh <version>`.
 
-Não altere a versão à mão.
+Don't change the version by hand.
 
-## Adicionando um jogo
+## Adding a game
 
-1. Crie o parser em `crates/rpmbridge-core/src/telemetry/<jogo>.rs`, retornando `Sample`.
-2. Adicione a variante em `Game` e um teste com um pacote de exemplo.
-3. Documente no README como ligar a telemetria no jogo.
+1. Write the parser in `crates/rpmbridge-core/src/telemetry/<game>.rs`, returning a `Sample`.
+2. Add the variant to `Game` and a test with a sample packet.
+3. Document in the README how to turn on telemetry in the game.
