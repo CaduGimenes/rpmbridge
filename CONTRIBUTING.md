@@ -60,6 +60,8 @@ fix(leds): reconnect when the wheel is plugged back in
 
 1. On every push to `main`, [release-plz](https://release-plz.dev) opens or updates a
    `chore: release vX.Y.Z` PR with the new version in `Cargo.toml` and `CHANGELOG.md`.
+   It runs as the repository's release GitHub App (`RELEASE_APP_CLIENT_ID` variable and
+   `RELEASE_APP_PRIVATE_KEY` secret), so the release PR gets CI checks like any other PR.
 2. Merging that PR creates the `vX.Y.Z` tag and a **draft** GitHub release.
 3. The `Release assets` workflow builds, on Ubuntu 22.04, the AppImage and a tarball with the
    binary, writes `SHA256SUMS`, attests the build provenance of every file, attaches them to
