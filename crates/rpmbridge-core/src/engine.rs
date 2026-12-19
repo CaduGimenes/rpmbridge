@@ -1,0 +1,560 @@
+//! Background engine: listens to the games, picks the active one and updates the LEDs.
+//!
+//! Runs on its own thread at ~60 Hz. The UI talks to it through [`Engine`] and receives its
+//! state through a callback (at most ~30 times per second).
+
+use std::io;
+use std::net::UdpSocket;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant};
+
+use serde::Serialize;
+
+use crate::config::Config;
+use crate::leds::{led_mask, LedSink, SysfsLeds, ALL_ON};
+use crate::telemetry::{Game, Sample};
+
+const TICK: Duration = Duration::from_millis(16);
+/// A game is considered closed after this long without packets.
+const STALE_AFTER: Duration = Duration::from_secs(1);
+const STATUS_INTERVAL: Duration = Duration::from_millis(33);
+/// Re-send the state even if unchanged, so the UI knows the engine is alive.
+const STATUS_HEARTBEAT: Duration = Duration::from_secs(1);
+const REDISCOVER_INTERVAL: Duration = Duration::from_secs(2);
+const REBIND_INTERVAL: Duration = Duration::from_secs(5);
+const SOCKET_TIMEOUT: Duration = Duration::from_millis(200);
+const TEST_STEP: Duration = Duration::from_millis(150);
+const TEST_STEPS: u32 = 16;
+
+/// Looks for the wheel. Replaced by fake LEDs in tests.
+pub type SinkFactory = Box<dyn FnMut() -> io::Result<Option<Box<dyn LedSink>>> + Send>;
+
+/// State sent to the UI.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Status {
+    /// Latest reading of the active game, if any game is sending data.
+    pub active: Option<Sample>,
+    /// LEDs currently on (bit 0 = RPM1).
+    pub leds: u8,
+    /// Wheel that was found.
+    pub device: Option<String>,
+    /// Why the LEDs aren't being driven.
+    pub device_error: Option<String>,
+    pub listeners: Vec<ListenerStatus>,
+    pub testing: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ListenerStatus {
+    pub game: Game,
+    pub label: &'static str,
+    pub enabled: bool,
+    /// Address being listened on, e.g. `127.0.0.1:5300`.
+    pub address: Option<String>,
+    pub error: Option<String>,
+    /// Received packets within the last second.
+    pub receiving: bool,
+}
+
+enum Command {
+    SetConfig(Box<Config>),
+    TestLeds,
+    Shutdown,
+}
+
+/// Engine handle. When dropped, it turns the LEDs off and stops the thread.
+pub struct Engine {
+    commands: Sender<Command>,
+    thread: Mutex<Option<JoinHandle<()>>>,
+}
+
+impl Engine {
+    /// Starts the engine using the sysfs LEDs.
+    pub fn start<F>(config: Config, on_status: F) -> Self
+    where
+        F: FnMut(&Status) + Send + 'static,
+    {
+        let factory: SinkFactory = Box::new(|| {
+            SysfsLeds::discover().map(|found| found.map(|l| Box::new(l) as Box<dyn LedSink>))
+        });
+        Self::start_with(config, factory, on_status)
+    }
+
+    pub fn start_with<F>(config: Config, sinks: SinkFactory, on_status: F) -> Self
+    where
+        F: FnMut(&Status) + Send + 'static,
+    {
+        let (commands, rx) = mpsc::channel();
+        let thread = thread::Builder::new()
+            .name("rpmbridge-engine".into())
+            .spawn(move || Worker::new(config, sinks, Box::new(on_status)).run(&rx))
+            .expect("failed to spawn the engine thread");
+        Self {
+            commands,
+            thread: Mutex::new(Some(thread)),
+        }
+    }
+
+    pub fn set_config(&self, config: Config) {
+        let _ = self.commands.send(Command::SetConfig(Box::new(config)));
+    }
+
+    /// Plays a test animation on the LEDs for a couple of seconds.
+    pub fn test_leds(&self) {
+        let _ = self.commands.send(Command::TestLeds);
+    }
+
+    /// Turns the LEDs off and waits for the thread to finish. Safe to call more than once.
+    pub fn shutdown(&self) {
+        let _ = self.commands.send(Command::Shutdown);
+        let handle = self
+            .thread
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
+        if let Some(handle) = handle {
+            let _ = handle.join();
+        }
+    }
+}
+
+impl Drop for Engine {
+    fn drop(&mut self) {
+        self.shutdown();
+    }
+}
+
+/// Thread that reads a UDP socket and forwards the readings.
+struct Listener {
+    stop: Arc<AtomicBool>,
+    handle: JoinHandle<()>,
+}
+
+impl Listener {
+    fn spawn(game: Game, address: &str, samples: Sender<Sample>) -> io::Result<Self> {
+        let socket = UdpSocket::bind(address)?;
+        socket.set_read_timeout(Some(SOCKET_TIMEOUT))?;
+        let stop = Arc::new(AtomicBool::new(false));
+        let stop_flag = Arc::clone(&stop);
+        let handle = thread::Builder::new()
+            .name(format!("rpmbridge-{game:?}"))
+            .spawn(move || {
+                let mut buf = [0u8; 2048];
+                while !stop_flag.load(Ordering::Relaxed) {
+                    match socket.recv(&mut buf) {
+                        Ok(n) => {
+                            if let Some(sample) = game.parse(&buf[..n]) {
+                                if samples.send(sample).is_err() {
+                                    break;
+                                }
+                            }
+                        }
+                        Err(e)
+                            if matches!(
+                                e.kind(),
+                                io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+                            ) => {}
+                        Err(_) => thread::sleep(SOCKET_TIMEOUT),
+                    }
+                }
+            })?;
+        Ok(Self { stop, handle })
+    }
+
+    /// Stops the thread and frees the port (waits at most the socket timeout).
+    fn stop(self) {
+        self.stop.store(true, Ordering::Relaxed);
+        let _ = self.handle.join();
+    }
+}
+
+struct Slot {
+    game: Game,
+    /// Address requested by the configuration (`None` = disabled).
+    wanted: Option<String>,
+    listener: Option<Listener>,
+    error: Option<String>,
+    last_bind_attempt: Option<Instant>,
+    last_sample: Option<(Sample, Instant)>,
+}
+
+struct Worker {
+    config: Config,
+    slots: Vec<Slot>,
+    samples_tx: Sender<Sample>,
+    samples_rx: Receiver<Sample>,
+    sinks: SinkFactory,
+    sink: Option<Box<dyn LedSink>>,
+    device_error: Option<String>,
+    last_discover: Option<Instant>,
+    on_status: Box<dyn FnMut(&Status) + Send>,
+    last_status: Option<(Status, Instant)>,
+    test_started: Option<Instant>,
+    started: Instant,
+    mask: u8,
+}
+
+impl Worker {
+    fn new(config: Config, sinks: SinkFactory, on_status: Box<dyn FnMut(&Status) + Send>) -> Self {
+        let (samples_tx, samples_rx) = mpsc::channel();
+        let slots = Game::ALL
+            .iter()
+            .map(|&game| Slot {
+                game,
+                wanted: None,
+                listener: None,
+                error: None,
+                last_bind_attempt: None,
+                last_sample: None,
+            })
+            .collect();
+        let mut worker = Self {
+            config: Config::default(),
+            slots,
+            samples_tx,
+            samples_rx,
+            sinks,
+            sink: None,
+            device_error: None,
+            last_discover: None,
+            on_status,
+            last_status: None,
+            test_started: None,
+            started: Instant::now(),
+            mask: 0,
+        };
+        worker.apply_config(config);
+        worker
+    }
+
+    fn run(mut self, commands: &Receiver<Command>) {
+        loop {
+            match commands.recv_timeout(TICK) {
+                Ok(Command::SetConfig(config)) => self.apply_config(*config),
+                Ok(Command::TestLeds) => self.test_started = Some(Instant::now()),
+                Ok(Command::Shutdown) | Err(RecvTimeoutError::Disconnected) => break,
+                Err(RecvTimeoutError::Timeout) => {}
+            }
+            let now = Instant::now();
+            self.receive_samples(now);
+            self.retry_failed_binds(now);
+            self.update_leds(now);
+            self.publish_status(now);
+        }
+        self.finish();
+    }
+
+    fn apply_config(&mut self, config: Config) {
+        let config = config.sanitized();
+        for slot in &mut self.slots {
+            let listener = config.listener(slot.game);
+            let wanted = listener
+                .enabled
+                .then(|| format!("{}:{}", config.bind_address(), listener.port));
+            if wanted != slot.wanted {
+                if let Some(old) = slot.listener.take() {
+                    old.stop();
+                }
+                slot.wanted = wanted;
+                slot.error = None;
+                slot.last_sample = None;
+                slot.last_bind_attempt = None;
+            }
+        }
+        self.config = config;
+        self.retry_failed_binds(Instant::now());
+    }
+
+    fn retry_failed_binds(&mut self, now: Instant) {
+        for slot in &mut self.slots {
+            let Some(address) = &slot.wanted else {
+                continue;
+            };
+            let due = slot
+                .last_bind_attempt
+                .is_none_or(|t| now.duration_since(t) >= REBIND_INTERVAL);
+            if slot.listener.is_some() || !due {
+                continue;
+            }
+            slot.last_bind_attempt = Some(now);
+            match Listener::spawn(slot.game, address, self.samples_tx.clone()) {
+                Ok(listener) => {
+                    slot.listener = Some(listener);
+                    slot.error = None;
+                }
+                Err(e) => slot.error = Some(describe_bind_error(&e)),
+            }
+        }
+    }
+
+    fn receive_samples(&mut self, now: Instant) {
+        while let Ok(sample) = self.samples_rx.try_recv() {
+            if let Some(slot) = self.slots.iter_mut().find(|s| s.game == sample.game) {
+                // Drop packets that arrived after the game was disabled.
+                if slot.listener.is_some() {
+                    slot.last_sample = Some((sample, now));
+                }
+            }
+        }
+    }
+
+    fn active_sample(&self, now: Instant) -> Option<Sample> {
+        self.slots
+            .iter()
+            .filter_map(|s| s.last_sample)
+            .filter(|(_, at)| now.duration_since(*at) < STALE_AFTER)
+            .max_by_key(|(_, at)| *at)
+            .map(|(sample, _)| sample)
+    }
+
+    fn testing(&self, now: Instant) -> bool {
+        self.test_started
+            .is_some_and(|t| now.duration_since(t) < TEST_STEP * TEST_STEPS)
+    }
+
+    fn update_leds(&mut self, now: Instant) {
+        let mask = if let Some(started) = self.test_started.filter(|_| self.testing(now)) {
+            test_pattern(now.duration_since(started))
+        } else if !self.config.leds.enabled {
+            0
+        } else {
+            match self.active_sample(now) {
+                Some(s) if s.driving => led_mask(
+                    s.rpm_fraction(),
+                    &self.config.leds,
+                    now.duration_since(self.started).as_secs_f64(),
+                ),
+                _ => 0,
+            }
+        };
+        self.mask = mask;
+
+        if self.sink.is_none()
+            && self
+                .last_discover
+                .is_none_or(|t| now.duration_since(t) >= REDISCOVER_INTERVAL)
+        {
+            self.last_discover = Some(now);
+            match (self.sinks)() {
+                Ok(Some(sink)) => {
+                    self.sink = Some(sink);
+                    self.device_error = None;
+                }
+                Ok(None) => {
+                    self.device_error = Some(
+                        "Nenhum volante com LEDs de RPM encontrado (o G29 está no modo PS4?)"
+                            .into(),
+                    );
+                }
+                Err(e) => self.device_error = Some(describe_led_error(&e)),
+            }
+        }
+
+        if let Some(sink) = &mut self.sink {
+            if let Err(e) = sink.set(mask) {
+                self.device_error = Some(describe_led_error(&e));
+                self.sink = None;
+            }
+        }
+    }
+
+    fn status(&self, now: Instant) -> Status {
+        Status {
+            active: self.active_sample(now),
+            leds: self.mask,
+            device: self.sink.as_ref().map(|s| s.name().to_owned()),
+            device_error: self.device_error.clone(),
+            listeners: self
+                .slots
+                .iter()
+                .map(|s| ListenerStatus {
+                    game: s.game,
+                    label: s.game.label(),
+                    enabled: s.wanted.is_some(),
+                    address: s.listener.as_ref().and(s.wanted.clone()),
+                    error: s.error.clone(),
+                    receiving: s
+                        .last_sample
+                        .is_some_and(|(_, at)| now.duration_since(at) < STALE_AFTER),
+                })
+                .collect(),
+            testing: self.testing(now),
+        }
+    }
+
+    fn publish_status(&mut self, now: Instant) {
+        if let Some((_, at)) = &self.last_status {
+            if now.duration_since(*at) < STATUS_INTERVAL {
+                return;
+            }
+        }
+        let status = self.status(now);
+        let unchanged = self.last_status.as_ref().is_some_and(|(last, at)| {
+            *last == status && now.duration_since(*at) < STATUS_HEARTBEAT
+        });
+        if !unchanged {
+            (self.on_status)(&status);
+            self.last_status = Some((status, now));
+        }
+    }
+
+    fn finish(mut self) {
+        if let Some(sink) = &mut self.sink {
+            let _ = sink.set(0);
+        }
+        for slot in &mut self.slots {
+            if let Some(listener) = slot.listener.take() {
+                listener.stop();
+            }
+        }
+    }
+}
+
+/// Test animation: fill up, empty out, then flash.
+fn test_pattern(elapsed: Duration) -> u8 {
+    let step = (elapsed.as_millis() / TEST_STEP.as_millis()) as u32;
+    match step {
+        0..=5 => ((1u16 << step) - 1) as u8,
+        6..=10 => ((1u16 << (10 - step)) - 1) as u8,
+        _ if step % 2 == 1 => ALL_ON,
+        _ => 0,
+    }
+}
+
+fn describe_bind_error(e: &io::Error) -> String {
+    match e.kind() {
+        io::ErrorKind::AddrInUse => "Porta já está em uso por outro programa".into(),
+        io::ErrorKind::PermissionDenied => "Sem permissão para usar esta porta".into(),
+        _ => format!("Não foi possível escutar: {e}"),
+    }
+}
+
+fn describe_led_error(e: &io::Error) -> String {
+    match e.kind() {
+        io::ErrorKind::PermissionDenied => {
+            "Sem permissão para controlar os LEDs: instale a regra udev (veja o README)".into()
+        }
+        io::ErrorKind::NotFound => "O volante foi desconectado".into(),
+        _ => format!("Erro ao acessar os LEDs: {e}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(Clone, Default)]
+    struct FakeLeds(Arc<Mutex<Vec<u8>>>);
+
+    impl LedSink for FakeLeds {
+        fn set(&mut self, mask: u8) -> io::Result<()> {
+            self.0.lock().expect("lock").push(mask);
+            Ok(())
+        }
+        #[allow(clippy::unnecessary_literal_bound)]
+        fn name(&self) -> &str {
+            "fake"
+        }
+    }
+
+    fn free_port() -> u16 {
+        UdpSocket::bind("127.0.0.1:0")
+            .and_then(|s| s.local_addr())
+            .expect("free port")
+            .port()
+    }
+
+    fn forza_packet(rpm: f32, max_rpm: f32) -> Vec<u8> {
+        let mut p = vec![0u8; 324];
+        p[0..4].copy_from_slice(&1i32.to_le_bytes());
+        p[8..12].copy_from_slice(&max_rpm.to_le_bytes());
+        p[16..20].copy_from_slice(&rpm.to_le_bytes());
+        p
+    }
+
+    fn wait_for(mut cond: impl FnMut() -> bool) -> bool {
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while Instant::now() < deadline {
+            if cond() {
+                return true;
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        false
+    }
+
+    #[test]
+    fn lights_leds_from_forza_packets_and_turns_off_on_shutdown() {
+        let leds = FakeLeds::default();
+        let written = Arc::clone(&leds.0);
+        let statuses: Arc<Mutex<Vec<Status>>> = Arc::default();
+        let statuses_cb = Arc::clone(&statuses);
+
+        let mut config = Config::default();
+        config.forza.port = free_port();
+        config.dirt_rally2.enabled = false;
+        let port = config.forza.port;
+
+        let engine = Engine::start_with(
+            config,
+            Box::new(move || Ok(Some(Box::new(leds.clone()) as Box<dyn LedSink>))),
+            move |s| statuses_cb.lock().expect("lock").push(s.clone()),
+        );
+
+        let sender = UdpSocket::bind("127.0.0.1:0").expect("socket");
+        let packet = forza_packet(6800.0, 8000.0); // 85% -> 3 LEDs
+        assert!(
+            wait_for(|| {
+                sender.send_to(&packet, ("127.0.0.1", port)).expect("send");
+                written.lock().expect("lock").last() == Some(&0b0_0111)
+            }),
+            "LEDs should light up from Forza RPM"
+        );
+
+        assert!(wait_for(|| {
+            statuses.lock().expect("lock").iter().any(|s| {
+                s.device.as_deref() == Some("fake")
+                    && s.active.is_some_and(|a| a.game == Game::ForzaHorizon5)
+                    && s.listeners.iter().any(|l| l.receiving)
+            })
+        }));
+
+        engine.shutdown();
+        assert_eq!(written.lock().expect("lock").last(), Some(&0));
+    }
+
+    #[test]
+    fn reports_port_in_use() {
+        let busy = UdpSocket::bind("127.0.0.1:0").expect("socket");
+        let mut config = Config::default();
+        config.forza.port = busy.local_addr().expect("address").port();
+        config.dirt_rally2.enabled = false;
+
+        let statuses: Arc<Mutex<Vec<Status>>> = Arc::default();
+        let statuses_cb = Arc::clone(&statuses);
+        let engine = Engine::start_with(config, Box::new(|| Ok(None)), move |s| {
+            statuses_cb.lock().expect("lock").push(s.clone());
+        });
+
+        assert!(wait_for(|| {
+            statuses.lock().expect("lock").iter().any(|s| {
+                s.listeners[0].error.as_deref() == Some("Porta já está em uso por outro programa")
+                    && s.device_error.is_some()
+            })
+        }));
+        engine.shutdown();
+    }
+
+    #[test]
+    fn test_pattern_fills_empties_and_flashes() {
+        let at = |step: u32| test_pattern(TEST_STEP * step);
+        assert_eq!(at(0), 0);
+        assert_eq!(at(5), ALL_ON);
+        assert_eq!(at(10), 0);
+        assert_eq!(at(11), ALL_ON);
+        assert_eq!(at(12), 0);
+    }
+}

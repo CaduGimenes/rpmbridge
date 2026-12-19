@@ -1,0 +1,20 @@
+[package]
+name = "rpmbridge"
+description = "Shift lights for Logitech wheels on Linux, driven by game telemetry"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+rpmbridge-core = { path = "../crates/rpmbridge-core" }
+
+[lints]
+workspace = true

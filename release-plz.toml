@@ -1,0 +1,18 @@
+# release-plz: versions come from git tags only (nothing is published to crates.io).
+# Only the app is released; the core crate shares the workspace version.
+[workspace]
+git_only = true
+# Release only when the release PR is merged, not on every push to main.
+release_always = false
+semver_check = false
+release = false
+
+[[package]]
+name = "rpmbridge"
+release = true
+changelog_update = true
+changelog_path = "./CHANGELOG.md"
+# Commits touching the core crate also belong in the app changelog.
+changelog_include = ["rpmbridge-core"]
+git_tag_name = "v{{ version }}"
+git_release_name = "v{{ version }}"

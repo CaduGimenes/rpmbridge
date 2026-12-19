@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RPM Bridge</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-mark" src="icon.svg" alt="" />
+        <h1>RPM Bridge</h1>
+      </div>
+      <span id="device" class="chip">Procurando volante…</span>
+    </header>
+
+    <main>
+      <section class="card dash" aria-live="polite">
+        <div class="dash-head">
+          <span id="game" class="muted">Aguardando telemetria…</span>
+          <span id="testing" class="chip chip-warn" hidden>Teste dos LEDs</span>
+        </div>
+        <div class="dash-main">
+          <div class="gear" id="gear">–</div>
+          <div class="readouts">
+            <div><span id="rpm" class="big">0</span> <span class="unit">RPM</span></div>
+            <div class="muted">
+              <span id="speed">0</span> km/h · máx. <span id="max-rpm">0</span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="rpm-bar"
+          role="meter"
+          aria-label="Rotação"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          id="rpm-meter"
+        >
+          <div class="rpm-fill" id="rpm-fill"></div>
+          <div class="rpm-marks" id="rpm-marks"></div>
+        </div>
+        <div class="leds" id="leds" aria-label="LEDs do volante">
+          <span class="led green"></span>
+          <span class="led green"></span>
+          <span class="led amber"></span>
+          <span class="led amber"></span>
+          <span class="led red"></span>
+        </div>
+        <p id="device-error" class="error" hidden></p>
+      </section>
+
+      <section class="card">
+        <h2>Jogos</h2>
+        <div id="games" class="games"></div>
+        <label class="check">
+          <input type="checkbox" id="network" />
+          <span>Aceitar telemetria de outros aparelhos da rede (Xbox, outro PC)</span>
+        </label>
+        <details>
+          <summary>Como ligar a telemetria nos jogos</summary>
+          <h3>Forza Horizon 5</h3>
+          <p>
+            Configurações → HUD e jogabilidade → <b>Data Out</b>: ativado, IP
+            <code>127.0.0.1</code> e a mesma porta configurada acima.
+          </p>
+          <h3>DiRT Rally 2.0</h3>
+          <p>
+            Em <code>hardware_settings_config.xml</code> (pasta
+            <code>Documents/My Games/DiRT Rally 2.0/hardwaresettings</code>
+            do prefixo do Proton), use:
+          </p>
+          <pre>
+&lt;udp enabled="true" extradata="3" ip="127.0.0.1" port="20777" delay="1" /&gt;</pre>
+        </details>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>LEDs</h2>
+          <label class="switch">
+            <input type="checkbox" id="leds-enabled" />
+            <span>Ativados</span>
+          </label>
+        </div>
+        <div id="thresholds" class="sliders"></div>
+        <div class="sliders">
+          <label class="slider">
+            <span>Piscar a partir de</span>
+            <input type="range" id="flash-at" min="50" max="100" step="1" />
+            <output id="flash-at-value"></output>
+          </label>
+          <label class="slider">
+            <span>Velocidade da piscada</span>
+            <input type="range" id="flash-hz" min="0" max="15" step="1" />
+            <output id="flash-hz-value"></output>
+          </label>
+        </div>
+        <div class="actions">
+          <button type="button" id="test">Testar LEDs</button>
+          <button type="button" id="reset" class="ghost">Restaurar padrão</button>
+          <span id="saved" class="muted" aria-live="polite"></span>
+        </div>
+      </section>
+    </main>
+
+    <template id="game-row">
+      <div class="game">
+        <span class="dot" aria-hidden="true"></span>
+        <div class="game-info">
+          <strong class="game-name"></strong>
+          <span class="game-state muted"></span>
+        </div>
+        <label class="port">
+          <span>Porta</span>
+          <input type="number" min="1" max="65535" />
+        </label>
+        <label class="switch">
+          <input type="checkbox" />
+          <span class="sr-only">Ativar</span>
+        </label>
+      </div>
+    </template>
+  </body>
+</html>

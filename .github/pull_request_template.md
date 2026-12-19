@@ -1,12 +1,12 @@
-## O que muda
+## What changes
 
-<!-- Resumo da mudança e por quê. -->
+<!-- What and why. -->
 
-## Como testei
+## Testing
 
-- [ ] `cargo fmt --all --check`, `cargo clippy` e `cargo test` passam
-- [ ] Testado com o volante (modelo: ) e o jogo (nome: )
+- [ ] `cargo fmt --all --check`, `cargo clippy` and `cargo test` pass
+- [ ] Tested with the wheel (model: ) and the game (name: )
 
-## Observações
+## Notes
 
-<!-- O título do PR deve seguir Conventional Commits, ex.: "feat: suporte a G923". -->
+<!-- The PR title must follow Conventional Commits, e.g. "feat: support the G923". -->

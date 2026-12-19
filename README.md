@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg" />
+    <img src="assets/logo-light.svg" alt="RPM Bridge" width="320" />
+  </picture>
+</p>
+
 # RPM Bridge
 
 Shift lights de verdade no Linux: acende os **LEDs de RPM do Logitech G29** usando a
