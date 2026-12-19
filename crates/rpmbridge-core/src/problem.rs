@@ -20,6 +20,11 @@ pub enum Problem {
     PortPermissionDenied,
     BindFailed(String),
     ConfigSaveFailed(String),
+    /// `pkexec` isn't installed, so the udev rule must be installed by hand.
+    PkexecMissing,
+    /// The user closed the password prompt.
+    UdevInstallCancelled,
+    UdevInstallFailed(String),
 }
 
 impl Problem {

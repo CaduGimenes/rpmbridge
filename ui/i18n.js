@@ -39,7 +39,12 @@ const messages = {
     reset_done: "Defaults restored",
     "problem.wheel_not_found": "No wheel with RPM LEDs found. Is the G29 in PS4 mode?",
     "problem.led_permission_denied":
-      "No permission to control the LEDs. Install the udev rule (see the README).",
+      "No permission to control the LEDs. Fix it with the button or install the udev rule (see the README).",
+    "leds.fix_permissions": "Fix permissions",
+    "leds.permissions_fixed": "Permissions fixed",
+    "problem.pkexec_missing": "pkexec not found. Install the udev rule by hand (see the README).",
+    "problem.udev_install_cancelled": "Cancelled",
+    "problem.udev_install_failed": "Couldn't install the udev rule: {detail}",
     "problem.wheel_disconnected": "The wheel was disconnected.",
     "problem.led_io": "Couldn't write to the LEDs: {detail}",
     "problem.port_in_use": "Port already in use by another program",
@@ -83,7 +88,13 @@ const messages = {
     reset_done: "Padrão restaurado",
     "problem.wheel_not_found": "Nenhum volante com LEDs de RPM encontrado. O G29 está no modo PS4?",
     "problem.led_permission_denied":
-      "Sem permissão para controlar os LEDs. Instale a regra udev (veja o README).",
+      "Sem permissão para controlar os LEDs. Corrija pelo botão ou instale a regra udev (veja o README).",
+    "leds.fix_permissions": "Corrigir permissões",
+    "leds.permissions_fixed": "Permissões corrigidas",
+    "problem.pkexec_missing":
+      "pkexec não encontrado. Instale a regra udev manualmente (veja o README).",
+    "problem.udev_install_cancelled": "Cancelado",
+    "problem.udev_install_failed": "Não foi possível instalar a regra udev: {detail}",
     "problem.wheel_disconnected": "O volante foi desconectado.",
     "problem.led_io": "Erro ao acessar os LEDs: {detail}",
     "problem.port_in_use": "Porta já está em uso por outro programa",

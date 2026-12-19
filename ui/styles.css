@@ -200,6 +200,10 @@ main {
 }
 
 .error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin: 14px 0 0;
   padding: 10px 12px;
   border-radius: 10px;
@@ -421,4 +425,19 @@ select {
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 4px 6px;
+}
+
+.error[hidden] {
+  display: none;
+}
+
+.error button {
+  flex: none;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
 }

@@ -41,7 +41,10 @@ function renderStatus(status) {
 
   const deviceError = $("device-error");
   deviceError.hidden = !status.device_error;
-  deviceError.textContent = status.device_error ? describeProblem(status.device_error) : "";
+  $("device-error-text").textContent = status.device_error
+    ? describeProblem(status.device_error)
+    : "";
+  $("fix-permissions").hidden = status.device_error?.code !== "led_permission_denied";
 
   $("testing").hidden = !status.testing;
 
@@ -260,6 +263,18 @@ function bindControls() {
     scheduleSave();
   });
   $("test").addEventListener("click", () => invoke("test_leds"));
+  $("fix-permissions").addEventListener("click", async (e) => {
+    const button = e.currentTarget;
+    button.disabled = true;
+    try {
+      await invoke("install_udev_rule");
+      showMessage(t("leds.permissions_fixed"));
+    } catch (problem) {
+      showMessage(describeProblem(problem));
+    } finally {
+      button.disabled = false;
+    }
+  });
   $("reset").addEventListener("click", async () => {
     try {
       config = await invoke("reset_config");

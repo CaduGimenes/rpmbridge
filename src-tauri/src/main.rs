@@ -57,6 +57,14 @@ fn reset_config(state: State<'_, AppState>) -> Result<Config, Problem> {
     })
 }
 
+/// Installs the udev rule through the system password prompt (see `rpmbridge_core::udev`).
+#[tauri::command]
+async fn install_udev_rule() -> Result<(), Problem> {
+    tauri::async_runtime::spawn_blocking(rpmbridge_core::udev::install_rule)
+        .await
+        .map_err(|e| Problem::UdevInstallFailed(e.to_string()))?
+}
+
 #[tauri::command]
 fn test_leds(state: State<'_, AppState>) {
     state.engine.test_leds();
@@ -83,7 +91,8 @@ fn main() {
             get_config,
             set_config,
             reset_config,
-            test_leds
+            test_leds,
+            install_udev_rule
         ])
         .build(tauri::generate_context!())
         .expect("failed to build the Tauri application");
