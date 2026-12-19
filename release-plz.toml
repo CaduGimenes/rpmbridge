@@ -37,3 +37,23 @@ sha256sum -c SHA256SUMS --ignore-missing
 gh attestation verify rpmbridge-{{ version }}-x86_64.AppImage --repo CaduGimenes/rpmbridge
 ```
 """
+
+# Not released on its own, but its changes go into the app's changelog (`changelog_include`
+# only sees packages that release-plz processes). Same tags as the app, no tags or releases of
+# its own.
+[[package]]
+name = "rpmbridge-core"
+release = true
+git_tag_enable = false
+git_release_enable = false
+changelog_update = false
+git_tag_name = "v{{ version }}"
+
+# The ETS2/ATS plugin is bundled with the app. It didn't exist at v0.3.0, and with the shared
+# `v` tags release-plz looks for it in that commit and fails; a tag pattern of its own makes it
+# a new package instead. Once a release includes it, it can be configured like the core crate
+# above so its changes reach the changelog too.
+[[package]]
+name = "rpmbridge-scs"
+release = false
+git_tag_name = "rpmbridge-scs-v{{ version }}"
