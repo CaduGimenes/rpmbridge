@@ -38,7 +38,7 @@ const messages = {
     saved: "Saved",
     reset_done: "Defaults restored",
     "problem.wheel_not_found":
-      "No wheel with RPM LEDs found. Check the G29 mode switch: PS3 on Linux, PS4 on Windows.",
+      "No wheel with RPM LEDs found. Check the G29 mode switch: PS3/PC on Linux, PC/PS4 on Windows.",
     "problem.led_permission_denied":
       "No permission to control the LEDs. Fix it with the button or install the udev rule (see the README).",
     "leds.fix_permissions": "Fix permissions",
@@ -103,7 +103,7 @@ const messages = {
     saved: "Salvo",
     reset_done: "Padrão restaurado",
     "problem.wheel_not_found":
-      "Nenhum volante com LEDs de RPM encontrado. Confira a chave de modo do G29: PS3 no Linux, PS4 no Windows.",
+      "Nenhum volante com LEDs de RPM encontrado. Confira a chave de modo do G29: PS3/PC no Linux, PC/PS4 no Windows.",
     "problem.led_permission_denied":
       "Sem permissão para controlar os LEDs. Corrija pelo botão ou instale a regra udev (veja o README).",
     "leds.fix_permissions": "Corrigir permissões",
