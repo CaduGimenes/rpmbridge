@@ -4,7 +4,7 @@
 //! state through a callback (at most ~30 times per second).
 
 use std::io;
-use std::net::UdpSocket;
+use std::net::{SocketAddr, UdpSocket};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -13,10 +13,10 @@ use std::time::{Duration, Instant};
 
 use serde::Serialize;
 
-use crate::config::Config;
+use crate::config::{Config, ANY_ADDRESS, LOCALHOST};
 use crate::leds::{self, led_mask, LedSink, ALL_ON};
 use crate::problem::Problem;
-use crate::telemetry::{Game, Sample};
+use crate::telemetry::{Game, Sample, Transport};
 
 const TICK: Duration = Duration::from_millis(16);
 /// A game is considered closed after this long without packets.
@@ -133,7 +133,15 @@ struct Listener {
 
 impl Listener {
     fn spawn(game: Game, address: &str, samples: Sender<Sample>) -> io::Result<Self> {
-        let socket = UdpSocket::bind(address)?;
+        let socket = match game.transport() {
+            // Any free local port; the session talks to the game's server at `address`.
+            Transport::Connect => UdpSocket::bind((LOCALHOST, 0))?,
+            Transport::Listen | Transport::ListenBroadcast => UdpSocket::bind(address)?,
+        };
+        let server: SocketAddr = address
+            .parse()
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
+        let mut session = game.session(server);
         socket.set_read_timeout(Some(SOCKET_TIMEOUT))?;
         let stop = Arc::new(AtomicBool::new(false));
         let stop_flag = Arc::clone(&stop);
@@ -142,9 +150,12 @@ impl Listener {
             .spawn(move || {
                 let mut buf = [0u8; 2048];
                 while !stop_flag.load(Ordering::Relaxed) {
+                    let now = Instant::now();
+                    session.tick(&socket, now);
                     match socket.recv(&mut buf) {
                         Ok(n) => {
-                            if let Some(sample) = game.parse(&buf[..n]) {
+                            if let Some(sample) = session.packet(&buf[..n], &socket, Instant::now())
+                            {
                                 if samples.send(sample).is_err() {
                                     break;
                                 }
@@ -155,9 +166,12 @@ impl Listener {
                                 e.kind(),
                                 io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
                             ) => {}
+                        // Includes "connection refused" on Windows when the game isn't running
+                        // yet and the handshake bounced.
                         Err(_) => thread::sleep(SOCKET_TIMEOUT),
                     }
                 }
+                session.close(&socket);
             })?;
         Ok(Self { stop, handle })
     }
@@ -249,9 +263,14 @@ impl Worker {
         let config = config.sanitized();
         for slot in &mut self.slots {
             let listener = config.listener(slot.game);
+            let host = match slot.game.transport() {
+                Transport::Listen => config.bind_address(),
+                Transport::ListenBroadcast => ANY_ADDRESS,
+                Transport::Connect => LOCALHOST,
+            };
             let wanted = listener
                 .enabled
-                .then(|| format!("{}:{}", config.bind_address(), listener.port));
+                .then(|| format!("{host}:{}", listener.port));
             if wanted != slot.wanted {
                 if let Some(old) = slot.listener.take() {
                     old.stop();
@@ -471,6 +490,9 @@ mod tests {
         let mut config = Config::default();
         config.forza.port = free_port();
         config.dirt_rally2.enabled = false;
+        config.truck_simulator.enabled = false;
+        config.ams2.enabled = false;
+        config.assetto_corsa.enabled = false;
         let port = config.forza.port;
 
         let engine = Engine::start_with(
@@ -507,6 +529,9 @@ mod tests {
         let mut config = Config::default();
         config.forza.port = busy.local_addr().expect("address").port();
         config.dirt_rally2.enabled = false;
+        config.truck_simulator.enabled = false;
+        config.ams2.enabled = false;
+        config.assetto_corsa.enabled = false;
 
         let statuses: Arc<Mutex<Vec<Status>>> = Arc::default();
         let statuses_cb = Arc::clone(&statuses);

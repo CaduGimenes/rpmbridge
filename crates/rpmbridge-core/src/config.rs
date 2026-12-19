@@ -24,6 +24,10 @@ pub struct Config {
     pub dirt_rally2: ListenerConfig,
     /// ETS2 and ATS. The plugin reads this port from this file when the game starts.
     pub truck_simulator: ListenerConfig,
+    /// Port the game broadcasts to (Project CARS 2 protocol).
+    pub ams2: ListenerConfig,
+    /// Port of the game's telemetry server, which the app connects to.
+    pub assetto_corsa: ListenerConfig,
     /// Accept packets from the local network, not only from `127.0.0.1`.
     pub accept_from_network: bool,
     pub leds: LedConfig,
@@ -65,6 +69,14 @@ impl Default for Config {
             truck_simulator: ListenerConfig {
                 enabled: true,
                 port: 20900,
+            },
+            ams2: ListenerConfig {
+                enabled: true,
+                port: 5606,
+            },
+            assetto_corsa: ListenerConfig {
+                enabled: true,
+                port: 9996,
             },
             accept_from_network: false,
             leds: LedConfig::default(),
@@ -119,6 +131,8 @@ impl Config {
             Game::ForzaHorizon5 => &self.forza,
             Game::DirtRally2 => &self.dirt_rally2,
             Game::TruckSimulator => &self.truck_simulator,
+            Game::Automobilista2 => &self.ams2,
+            Game::AssettoCorsa => &self.assetto_corsa,
         }
     }
 
@@ -142,6 +156,12 @@ impl Config {
         }
         if self.truck_simulator.port == 0 {
             self.truck_simulator.port = defaults.truck_simulator.port;
+        }
+        if self.ams2.port == 0 {
+            self.ams2.port = defaults.ams2.port;
+        }
+        if self.assetto_corsa.port == 0 {
+            self.assetto_corsa.port = defaults.assetto_corsa.port;
         }
 
         if !LANGUAGES.contains(&self.language.as_str()) {

@@ -12,11 +12,15 @@ const CONFIG_KEY = {
   forza_horizon5: "forza",
   dirt_rally2: "dirt_rally2",
   truck_simulator: "truck_simulator",
+  automobilista2: "ams2",
+  assetto_corsa: "assetto_corsa",
 };
 const GAME_LABELS = {
   forza_horizon5: "Forza Horizon 5",
   dirt_rally2: "DiRT Rally 2.0",
   truck_simulator: "ETS2 / ATS",
+  automobilista2: "Automobilista 2",
+  assetto_corsa: "Assetto Corsa",
 };
 const LED_COLORS = ["green", "green", "amber", "amber", "red"];
 
