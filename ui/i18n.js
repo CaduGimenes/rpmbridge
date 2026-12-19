@@ -26,7 +26,7 @@ const messages = {
     "help.forza_html":
       "Settings → HUD and Gameplay → <b>Data Out</b>: on, IP <code>127.0.0.1</code> and the same port set above.",
     "help.dirt_html":
-      "In <code>hardware_settings_config.xml</code> (folder <code>Documents/My Games/DiRT Rally 2.0/hardwaresettings</code> inside the Proton prefix), use:",
+      "In <code>hardware_settings_config.xml</code> (folder <code>Documents/My Games/DiRT Rally 2.0/hardwaresettings</code>; on Linux, inside the Proton prefix), use:",
     "leds.title": "LEDs",
     "leds.enabled": "Enabled",
     "leds.threshold": "LED {n} lights at",
@@ -37,7 +37,8 @@ const messages = {
     "leds.reset": "Reset to defaults",
     saved: "Saved",
     reset_done: "Defaults restored",
-    "problem.wheel_not_found": "No wheel with RPM LEDs found. Is the G29 in PS4 mode?",
+    "problem.wheel_not_found":
+      "No wheel with RPM LEDs found. Check the G29 mode switch: PS3/PC on Linux, PC/PS4 on Windows.",
     "problem.led_permission_denied":
       "No permission to control the LEDs. Fix it with the button or install the udev rule (see the README).",
     "leds.fix_permissions": "Fix permissions",
@@ -90,7 +91,7 @@ const messages = {
     "help.forza_html":
       "Configurações → HUD e jogabilidade → <b>Data Out</b>: ativado, IP <code>127.0.0.1</code> e a mesma porta configurada acima.",
     "help.dirt_html":
-      "Em <code>hardware_settings_config.xml</code> (pasta <code>Documents/My Games/DiRT Rally 2.0/hardwaresettings</code> do prefixo do Proton), use:",
+      "Em <code>hardware_settings_config.xml</code> (pasta <code>Documents/My Games/DiRT Rally 2.0/hardwaresettings</code>; no Linux, dentro do prefixo do Proton), use:",
     "leds.title": "LEDs",
     "leds.enabled": "Ativados",
     "leds.threshold": "LED {n} acende em",
@@ -101,7 +102,8 @@ const messages = {
     "leds.reset": "Restaurar padrão",
     saved: "Salvo",
     reset_done: "Padrão restaurado",
-    "problem.wheel_not_found": "Nenhum volante com LEDs de RPM encontrado. O G29 está no modo PS4?",
+    "problem.wheel_not_found":
+      "Nenhum volante com LEDs de RPM encontrado. Confira a chave de modo do G29: PS3/PC no Linux, PC/PS4 no Windows.",
     "problem.led_permission_denied":
       "Sem permissão para controlar os LEDs. Corrija pelo botão ou instale a regra udev (veja o README).",
     "leds.fix_permissions": "Corrigir permissões",

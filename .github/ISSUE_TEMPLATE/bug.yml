@@ -13,7 +13,7 @@ body:
     id: wheel
     attributes:
       label: Wheel
-      placeholder: Logitech G29 (PS4 mode)
+      placeholder: Logitech G29 (PS3/PC mode)
     validations:
       required: true
   - type: dropdown
@@ -26,14 +26,14 @@ body:
   - type: input
     id: system
     attributes:
-      label: Distro and kernel
-      description: Output of `uname -r` and the distro name.
+      label: System
+      description: Windows version, or the distro name and the output of `uname -r`.
       placeholder: CachyOS, 6.x.y-cachyos
   - type: textarea
     id: leds
     attributes:
       label: Detected LEDs
-      description: Output of `ls /sys/class/leds | grep RPM`
+      description: "Linux only: output of `ls /sys/class/leds | grep RPM`"
       render: text
   - type: input
     id: version
@@ -46,6 +46,7 @@ body:
     attributes:
       label: Installed from
       options:
+        - Windows installer
         - AppImage
         - Tarball
         - Built from source

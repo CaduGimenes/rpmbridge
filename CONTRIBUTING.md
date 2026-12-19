@@ -9,15 +9,19 @@ rustup default stable
 npm install        # commitlint, Prettier and the commit hook (husky)
 ```
 
+On Windows, install [Rust](https://rustup.rs) with the MSVC build tools and Node.js; WebView2
+is already part of Windows 10 and 11. The LED code for each system lives in
+`crates/rpmbridge-core/src/leds/` (`sysfs.rs` for Linux, `hid.rs` for Windows).
+
 ## Layout
 
-| Path                    | What it is                                                          |
-| ----------------------- | ------------------------------------------------------------------- |
-| `crates/rpmbridge-core` | GUI-free logic: telemetry parsers, LED mapping, sysfs access        |
-| `src-tauri`             | Tauri app: window, commands and the bridge between core and UI      |
-| `ui`                    | Plain HTML/CSS/JS UI, no bundler; translations live in `ui/i18n.js` |
-| `assets`                | Logo and icon sources (SVG)                                         |
-| `packaging`             | udev rule and distribution files                                    |
+| Path                    | What it is                                                           |
+| ----------------------- | -------------------------------------------------------------------- |
+| `crates/rpmbridge-core` | GUI-free logic: telemetry parsers, LED mapping, sysfs and HID access |
+| `src-tauri`             | Tauri app: window, commands and the bridge between core and UI       |
+| `ui`                    | Plain HTML/CSS/JS UI, no bundler; translations live in `ui/i18n.js`  |
+| `assets`                | Logo and icon sources (SVG)                                          |
+| `packaging`             | udev rule and distribution files                                     |
 
 ## Before opening a PR
 
@@ -66,10 +70,11 @@ fix(leds): reconnect when the wheel is plugged back in
    It runs as the repository's release GitHub App (`RELEASE_APP_CLIENT_ID` variable and
    `RELEASE_APP_PRIVATE_KEY` secret), so the release PR gets CI checks like any other PR.
 2. Merging that PR creates the `vX.Y.Z` tag and a **draft** GitHub release.
-3. The `Release assets` workflow builds, on Ubuntu 22.04, the AppImage and a tarball with the
-   binary, signs the AppImage for the in-app updater (`.sig` and `latest.json`), writes
-   `SHA256SUMS`, attests the build provenance of every file, attaches them to
-   the draft and publishes it. PRs don't build release files.
+3. The `Release assets` workflow builds the AppImage and a tarball with the binary on
+   Ubuntu 22.04 and the NSIS installer on Windows, signs the AppImage and the installer for the
+   in-app updater (`.sig` files and `latest.json`), writes `SHA256SUMS`, attests the build
+   provenance of every file, attaches them to the draft and publishes it. PRs don't build
+   release files; CI only runs clippy and tests on Linux and Windows.
 
 Releases are immutable once published, and `v*` tags can't be moved or deleted. Don't change
 the version by hand. To rebuild the files of a release that is still a draft, run the
@@ -77,7 +82,7 @@ the version by hand. To rebuild the files of a release that is still a draft, ru
 
 ### Updater signing key
 
-The in-app updater only installs AppImages signed with the key whose public half is in
+The in-app updater only installs AppImages and installers signed with the key whose public half is in
 `src-tauri/tauri.conf.json` (`plugins.updater.pubkey`). The private key and its password live
 only in the `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secrets. If
 they're lost or leaked, generate a new pair with `npx @tauri-apps/cli signer generate`, replace

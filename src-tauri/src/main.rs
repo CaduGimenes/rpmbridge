@@ -1,3 +1,6 @@
+// Release builds on Windows run without a console window.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 //! Tauri shell: wires the core engine to the HTML UI.
 //!
 //! The UI calls the commands below and listens to the `status` event, emitted by the engine

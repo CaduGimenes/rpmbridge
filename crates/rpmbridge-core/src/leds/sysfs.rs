@@ -1,4 +1,4 @@
-//! RPM LEDs through sysfs.
+//! RPM LEDs through sysfs (Linux).
 //!
 //! The kernel's `hid-lg4ff` driver creates one LED class device per wheel light (G27, G29),
 //! named like `0003:046D:C24F.0005::RPM1` … `::RPM5` under `/sys/class/leds`.
@@ -8,18 +8,9 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-pub const SYSFS_LEDS: &str = "/sys/class/leds";
-pub const LED_COUNT: usize = 5;
-/// Mask with every LED on.
-pub const ALL_ON: u8 = (1 << LED_COUNT) - 1;
+use super::{LedSink, LED_COUNT};
 
-/// Where LED states are written. Abstracted so it can be tested without a wheel.
-pub trait LedSink: Send {
-    /// Turns on the LEDs whose bits are set in `mask` (bit 0 = RPM1).
-    fn set(&mut self, mask: u8) -> io::Result<()>;
-    /// Device name, shown in the UI.
-    fn name(&self) -> &str;
-}
+pub const SYSFS_LEDS: &str = "/sys/class/leds";
 
 /// The LEDs of one wheel found in sysfs.
 #[derive(Debug)]
@@ -88,52 +79,9 @@ impl LedSink for SysfsLeds {
     }
 }
 
-/// Converts the current engine speed into an LED mask.
-///
-/// `rpm_fraction` is RPM / max RPM (0–1); `time_s` drives the flashing.
-pub fn led_mask(rpm_fraction: f32, cfg: &crate::config::LedConfig, time_s: f64) -> u8 {
-    if rpm_fraction >= cfg.flash_at {
-        if cfg.flash_hz <= 0.0 || (time_s * f64::from(cfg.flash_hz)).fract() < 0.5 {
-            return ALL_ON;
-        }
-        return 0;
-    }
-    let lit = cfg
-        .thresholds
-        .iter()
-        .take_while(|&&t| rpm_fraction >= t)
-        .count();
-    ((1u16 << lit) - 1) as u8
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::LedConfig;
-
-    #[test]
-    fn mask_fills_from_first_led() {
-        let cfg = LedConfig::default();
-        assert_eq!(led_mask(0.0, &cfg, 0.0), 0);
-        assert_eq!(led_mask(0.71, &cfg, 0.0), 0b0_0001);
-        assert_eq!(led_mask(0.85, &cfg, 0.0), 0b0_0111);
-        assert_eq!(led_mask(0.95, &cfg, 0.0), ALL_ON);
-    }
-
-    #[test]
-    fn mask_flashes_at_redline() {
-        let cfg = LedConfig {
-            flash_hz: 2.0,
-            ..LedConfig::default()
-        };
-        assert_eq!(led_mask(0.99, &cfg, 0.0), ALL_ON);
-        assert_eq!(led_mask(0.99, &cfg, 0.3), 0);
-        let steady = LedConfig {
-            flash_hz: 0.0,
-            ..cfg
-        };
-        assert_eq!(led_mask(0.99, &steady, 0.3), ALL_ON);
-    }
 
     fn fake_sysfs(tag: &str, device: &str) -> PathBuf {
         let root =

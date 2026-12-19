@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 
 use crate::config::Config;
-use crate::leds::{led_mask, LedSink, SysfsLeds, ALL_ON};
+use crate::leds::{self, led_mask, LedSink, ALL_ON};
 use crate::problem::Problem;
 use crate::telemetry::{Game, Sample};
 
@@ -78,10 +78,7 @@ impl Engine {
     where
         F: FnMut(&Status) + Send + 'static,
     {
-        let factory: SinkFactory = Box::new(|| {
-            SysfsLeds::discover().map(|found| found.map(|l| Box::new(l) as Box<dyn LedSink>))
-        });
-        Self::start_with(config, factory, on_status)
+        Self::start_with(config, Box::new(leds::discover), on_status)
     }
 
     pub fn start_with<F>(config: Config, sinks: SinkFactory, on_status: F) -> Self

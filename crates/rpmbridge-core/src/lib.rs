@@ -1,5 +1,5 @@
 //! RPM Bridge core: receives game telemetry over UDP and drives the RPM LEDs of
-//! Logitech wheels through the kernel's sysfs interface.
+//! Logitech wheels (sysfs on Linux, raw HID on Windows).
 //!
 //! Nothing here depends on the GUI, so everything can be tested without Tauri.
 
