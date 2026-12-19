@@ -1,9 +1,9 @@
 //! In-app updates through `tauri-plugin-updater`.
 //!
-//! Releases publish a signed `latest.json`; the app checks it, and when running as an AppImage
-//! downloads the new AppImage, verifies its signature against the public key in
-//! `tauri.conf.json`, replaces itself and restarts. Other installs (the tarball) can only open
-//! the release page.
+//! Releases publish a signed `latest.json`; the app checks it, downloads the new AppImage or
+//! Windows installer, verifies its signature against the public key in `tauri.conf.json`,
+//! installs it and restarts. The Linux tarball can't replace itself, so it only opens the
+//! release page.
 
 use std::sync::{Mutex, PoisonError};
 
@@ -24,7 +24,7 @@ pub struct PendingUpdate(Mutex<Option<Update>>);
 #[derive(Serialize)]
 pub struct AppInfo {
     version: String,
-    /// Whether the app can replace itself (only when running as an AppImage).
+    /// Whether the app can replace itself (Windows installer or AppImage).
     self_update: bool,
 }
 
@@ -33,9 +33,10 @@ pub struct UpdateInfo {
     version: String,
 }
 
-/// The AppImage runtime sets `APPIMAGE` to the path of the running file.
+/// Windows installs come from the installer, which the updater can rerun. On Linux only the
+/// AppImage can be replaced; its runtime sets `APPIMAGE` to the path of the running file.
 fn can_self_update() -> bool {
-    std::env::var_os("APPIMAGE").is_some()
+    cfg!(windows) || std::env::var_os("APPIMAGE").is_some()
 }
 
 #[tauri::command]

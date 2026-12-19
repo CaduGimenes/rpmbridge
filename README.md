@@ -11,8 +11,9 @@
 [![CI](https://github.com/CaduGimenes/rpmbridge/actions/workflows/rust.yml/badge.svg)](https://github.com/CaduGimenes/rpmbridge/actions/workflows/rust.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Real shift lights on Linux: lights up the **Logitech G29 rev LEDs** from **Forza Horizon 5** and
-**DiRT Rally 2.0** telemetry, with a native desktop app (Rust + [Tauri 2](https://tauri.app)).
+Real shift lights on Linux and Windows: lights up the **Logitech G29 rev LEDs** from
+**Forza Horizon 5** and **DiRT Rally 2.0** telemetry, with a native desktop app
+(Rust + [Tauri 2](https://tauri.app)).
 The UI is available in English and Brazilian Portuguese.
 
 > **Status:** early versions. Bug reports and feedback from other setups are very welcome:
@@ -21,28 +22,41 @@ The UI is available in English and Brazilian Portuguese.
 ## How it works
 
 ```
-Game (Proton) ──UDP──▶ RPM Bridge ──sysfs──▶ /sys/class/leds/*::RPM1..5 ──▶ G29
+Game ──UDP──▶ RPM Bridge ──▶ G29 LEDs
+                             Linux:   sysfs (/sys/class/leds/*::RPM1..5, hid-lg4ff driver)
+                             Windows: HID report, the same command the Linux driver sends
 ```
 
 - The games send telemetry over UDP (current and max RPM, gear, speed).
 - RPM Bridge listens to both games at once and follows whichever is sending data.
-- The LEDs are driven through the kernel driver (`hid-lg4ff`), without root once the udev rule
-  is installed.
+- On Linux the LEDs are driven through the kernel driver (`hid-lg4ff`), without root once the
+  udev rule is installed. On Windows the app talks to the wheel over HID directly.
 
 ## Requirements
 
-- Linux with the `hid-lg4ff` driver (shipped by default in mainstream kernels, CachyOS included)
-- Logitech G29 in **PS4** mode (switch on the base)
-- x86_64. The AppImage bundles everything else; the tarball and source builds need
+- Logitech G29 in **PS4** mode (switch on the base), or a G27
+- x86_64
+- **Linux:** the `hid-lg4ff` driver (shipped by default in mainstream kernels, CachyOS
+  included). The AppImage bundles everything else; the tarball and source builds need
   WebKitGTK 4.1 (`webkit2gtk-4.1` on Arch/CachyOS)
+- **Windows:** Windows 10 or 11 (WebView2 is already part of the system)
 
-To check that the kernel exposed the LEDs:
+On Linux, to check that the kernel exposed the LEDs:
 
 ```sh
 ls /sys/class/leds | grep RPM
 ```
 
 ## Install
+
+### Windows
+
+Download `rpmbridge-<version>-x64-setup.exe` from the
+[latest release](https://github.com/CaduGimenes/rpmbridge/releases/latest) and run it. It
+installs for your user only, without admin rights. The installer isn't code-signed yet, so
+Windows SmartScreen may warn about an unknown publisher: click **More info → Run anyway**.
+
+### Linux
 
 1. Download `rpmbridge-<version>-x86_64.AppImage` from the
    [latest release](https://github.com/CaduGimenes/rpmbridge/releases/latest) (see
@@ -62,12 +76,13 @@ ls /sys/class/leds | grep RPM
 
 ### Updates
 
-The AppImage checks for a new release when it starts (you can turn this off under **About**).
-When there is one, click **Update and restart**: it downloads the new AppImage, checks its
-signature and replaces the old file in place. The tarball can't update itself; it only links to
+The app checks for a new release when it starts (you can turn this off under **About**).
+When there is one, click **Update and restart**: it downloads the new AppImage or Windows
+installer, checks its signature and installs it. The tarball can't update itself; it only links to
 the new release.
 
 In-app updates start with 0.2.0: if you're on 0.1.x, download the new AppImage by hand once.
+Windows builds start with 0.3.0.
 
 <details>
 <summary>Using the tarball instead of the AppImage</summary>
@@ -100,6 +115,9 @@ sha256sum -c SHA256SUMS --ignore-missing
 gh attestation verify rpmbridge-*-x86_64.AppImage --repo CaduGimenes/rpmbridge
 ```
 
+On Windows, use `Get-FileHash rpmbridge-*-x64-setup.exe` in PowerShell and compare it with
+`SHA256SUMS`; `gh attestation verify` works the same way.
+
 The second command (needs the [GitHub CLI](https://cli.github.com)) proves the file was built
 from this repository by its release workflow, not uploaded by hand.
 
@@ -117,9 +135,9 @@ In the game: **Settings → HUD and Gameplay → Data Out**
 
 ### DiRT Rally 2.0
 
-Edit `hardware_settings_config.xml` in
-`~/.local/share/Steam/steamapps/compatdata/690790/pfx/drive_c/users/steamuser/Documents/My Games/DiRT Rally 2.0/hardwaresettings/`
-and set the `udp` line:
+Edit `hardware_settings_config.xml`. On Linux (Proton) it's in
+`~/.local/share/Steam/steamapps/compatdata/690790/pfx/drive_c/users/steamuser/Documents/My Games/DiRT Rally 2.0/hardwaresettings/`;
+on Windows, in `Documents\My Games\DiRT Rally 2.0\hardwaresettings\`. Set the `udp` line:
 
 ```xml
 <udp enabled="true" extradata="3" ip="127.0.0.1" port="20777" delay="1" />
@@ -134,6 +152,9 @@ rustup default stable
 
 cargo run --release
 ```
+
+On Windows, install [Rust](https://rustup.rs) (with the MSVC build tools) and run
+`cargo run --release`.
 
 ## Contributing
 

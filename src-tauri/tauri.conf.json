@@ -23,7 +23,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["appimage"],
+    "targets": ["appimage", "nsis"],
     "category": "Utility",
     "shortDescription": "Shift lights for Logitech wheels on Linux",
     "longDescription": "Lights up the RPM LEDs of Logitech wheels (G29) from Forza Horizon 5 and DiRT Rally 2.0 telemetry.",
@@ -35,12 +35,22 @@
       "icons/icon.ico",
       "icons/icon.icns"
     ],
-    "createUpdaterArtifacts": true
+    "createUpdaterArtifacts": true,
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
   },
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZBQkQxQzMwOUFCNjU2OTUKUldTVlZyYWFNQnk5YXEreFVyN3VwZ1I1VkVxRkY1Sk45ZmJUUzNoaXRzamVQb0g4NWoxM0dxTDYK",
-      "endpoints": ["https://github.com/CaduGimenes/rpmbridge/releases/latest/download/latest.json"]
+      "endpoints": [
+        "https://github.com/CaduGimenes/rpmbridge/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

@@ -26,7 +26,7 @@ const messages = {
     "help.forza_html":
       "Settings → HUD and Gameplay → <b>Data Out</b>: on, IP <code>127.0.0.1</code> and the same port set above.",
     "help.dirt_html":
-      "In <code>hardware_settings_config.xml</code> (folder <code>Documents/My Games/DiRT Rally 2.0/hardwaresettings</code> inside the Proton prefix), use:",
+      "In <code>hardware_settings_config.xml</code> (folder <code>Documents/My Games/DiRT Rally 2.0/hardwaresettings</code>; on Linux, inside the Proton prefix), use:",
     "leds.title": "LEDs",
     "leds.enabled": "Enabled",
     "leds.threshold": "LED {n} lights at",
@@ -90,7 +90,7 @@ const messages = {
     "help.forza_html":
       "Configurações → HUD e jogabilidade → <b>Data Out</b>: ativado, IP <code>127.0.0.1</code> e a mesma porta configurada acima.",
     "help.dirt_html":
-      "Em <code>hardware_settings_config.xml</code> (pasta <code>Documents/My Games/DiRT Rally 2.0/hardwaresettings</code> do prefixo do Proton), use:",
+      "Em <code>hardware_settings_config.xml</code> (pasta <code>Documents/My Games/DiRT Rally 2.0/hardwaresettings</code>; no Linux, dentro do prefixo do Proton), use:",
     "leds.title": "LEDs",
     "leds.enabled": "Ativados",
     "leds.threshold": "LED {n} acende em",
