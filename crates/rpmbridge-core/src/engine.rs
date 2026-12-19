@@ -193,6 +193,17 @@ struct Slot {
     last_sample: Option<(Sample, Instant)>,
 }
 
+impl Slot {
+    /// A problem seen in the data itself: Assetto Corsa without the in-game app has no max RPM.
+    fn notice(&self, now: Instant) -> Option<Problem> {
+        let (sample, at) = self.last_sample?;
+        (self.game == Game::AssettoCorsa
+            && now.duration_since(at) < STALE_AFTER
+            && sample.max_rpm <= 0.0)
+            .then_some(Problem::AcRevLimitMissing)
+    }
+}
+
 struct Worker {
     config: Config,
     slots: Vec<Slot>,
@@ -387,7 +398,7 @@ impl Worker {
                     label: s.game.label(),
                     enabled: s.wanted.is_some(),
                     address: s.listener.as_ref().and(s.wanted.clone()),
-                    error: s.error.clone(),
+                    error: s.error.clone().or_else(|| s.notice(now)),
                     receiving: s
                         .last_sample
                         .is_some_and(|(_, at)| now.duration_since(at) < STALE_AFTER),
@@ -452,6 +463,39 @@ mod tests {
         fn name(&self) -> &str {
             "fake"
         }
+    }
+
+    #[test]
+    fn notices_assetto_corsa_without_the_rev_limit() {
+        let now = Instant::now();
+        let slot = |game, max_rpm, at| Slot {
+            game,
+            wanted: None,
+            listener: None,
+            error: None,
+            last_bind_attempt: None,
+            last_sample: Some((
+                Sample {
+                    game,
+                    rpm: 3000.0,
+                    max_rpm,
+                    gear: Some(2),
+                    speed_kmh: Some(40.0),
+                    driving: max_rpm > 0.0,
+                },
+                at,
+            )),
+        };
+        assert_eq!(
+            slot(Game::AssettoCorsa, 0.0, now).notice(now),
+            Some(Problem::AcRevLimitMissing)
+        );
+        assert_eq!(slot(Game::AssettoCorsa, 7500.0, now).notice(now), None);
+        assert_eq!(
+            slot(Game::AssettoCorsa, 0.0, now).notice(now + STALE_AFTER),
+            None
+        );
+        assert_eq!(slot(Game::ForzaHorizon5, 0.0, now).notice(now), None);
     }
 
     fn free_port() -> u16 {
