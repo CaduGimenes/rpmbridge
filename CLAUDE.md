@@ -6,6 +6,9 @@ See README.md (usage) and CONTRIBUTING.md (layout, language, commits, releases).
   UI strings go through `ui/i18n.js` with both `en` and `pt-BR`; Rust sends `Problem` codes,
   never user-facing text.
 - PRs: short and plain, like a person wrote them.
+- On every change, review all the Markdown docs (README.md, CONTRIBUTING.md, CLAUDE.md,
+  SECURITY.md, templates in `.github/`) and update whatever the change made stale, in the same
+  PR.
 - **Never** add a Claude `Co-Authored-By` trailer or a "Generated with Claude Code" footer to
   commits or PRs.
 - Version and CHANGELOG belong to release-plz: don't edit `version` in Cargo.toml by hand.

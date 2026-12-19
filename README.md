@@ -7,11 +7,16 @@
 
 # RPM Bridge
 
+[![Latest release](https://img.shields.io/github/v/release/CaduGimenes/rpmbridge)](https://github.com/CaduGimenes/rpmbridge/releases/latest)
+[![CI](https://github.com/CaduGimenes/rpmbridge/actions/workflows/rust.yml/badge.svg)](https://github.com/CaduGimenes/rpmbridge/actions/workflows/rust.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 Real shift lights on Linux: lights up the **Logitech G29 rev LEDs** from **Forza Horizon 5** and
 **DiRT Rally 2.0** telemetry, with a native desktop app (Rust + [Tauri 2](https://tauri.app)).
 The UI is available in English and Brazilian Portuguese.
 
-> **Status:** early development, no release yet.
+> **Status:** early versions. Bug reports and feedback from other setups are very welcome:
+> [open an issue](https://github.com/CaduGimenes/rpmbridge/issues/new/choose).
 
 ## How it works
 
@@ -28,7 +33,8 @@ Game (Proton) ──UDP──▶ RPM Bridge ──sysfs──▶ /sys/class/leds
 
 - Linux with the `hid-lg4ff` driver (shipped by default in mainstream kernels, CachyOS included)
 - Logitech G29 in **PS4** mode (switch on the base)
-- WebKitGTK 4.1 (`webkit2gtk-4.1` on Arch/CachyOS)
+- x86_64. The AppImage bundles everything else; the tarball and source builds need
+  WebKitGTK 4.1 (`webkit2gtk-4.1` on Arch/CachyOS)
 
 To check that the kernel exposed the LEDs:
 
@@ -39,7 +45,7 @@ ls /sys/class/leds | grep RPM
 ## Install
 
 1. Download `rpmbridge-<version>-x86_64.AppImage` from the
-   [latest release](https://github.com/CaduGimenes/rpmbridge/releases) (see
+   [latest release](https://github.com/CaduGimenes/rpmbridge/releases/latest) (see
    [Verifying downloads](#verifying-downloads)).
 2. Make it executable and run it:
 
@@ -60,6 +66,8 @@ The AppImage checks for a new release when it starts (you can turn this off unde
 When there is one, click **Update and restart**: it downloads the new AppImage, checks its
 signature and replaces the old file in place. The tarball can't update itself; it only links to
 the new release.
+
+In-app updates start with 0.2.0: if you're on 0.1.x, download the new AppImage by hand once.
 
 <details>
 <summary>Using the tarball instead of the AppImage</summary>
@@ -117,7 +125,7 @@ and set the `udp` line:
 <udp enabled="true" extradata="3" ip="127.0.0.1" port="20777" delay="1" />
 ```
 
-## Building
+## Building from source
 
 ```sh
 # Arch / CachyOS
@@ -129,9 +137,10 @@ cargo run --release
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Commits follow
-[Conventional Commits](https://www.conventionalcommits.org/) and versions are cut by
-[release-plz](https://release-plz.dev).
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup and the
+checks to run. Commits follow [Conventional Commits](https://www.conventionalcommits.org/),
+versions are cut by [release-plz](https://release-plz.dev), and every PR is reviewed by the
+maintainer before merging. Release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

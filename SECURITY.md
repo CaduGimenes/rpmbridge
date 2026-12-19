@@ -16,3 +16,7 @@ RPM Bridge listens for game telemetry on UDP ports (only on `127.0.0.1` unless "
 from other devices" is turned on) and writes to the wheel's LED files in `/sys/class/leds`.
 The optional udev rule makes only the `brightness` files of `*::RPM1`–`*::RPM5` LEDs writable
 by regular users.
+
+The app also checks GitHub for new releases (can be turned off under **About**). The AppImage
+only installs an update if its signature matches the updater key built into the app; the
+private key exists only as a GitHub Actions secret.
