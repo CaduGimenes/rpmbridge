@@ -13,7 +13,7 @@ body:
     id: wheel
     attributes:
       label: Wheel
-      placeholder: Logitech G29 (PS4 mode)
+      placeholder: Logitech G29 (PS3 mode)
     validations:
       required: true
   - type: dropdown

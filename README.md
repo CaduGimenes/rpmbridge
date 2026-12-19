@@ -34,7 +34,8 @@ Game ──UDP──▶ RPM Bridge ──▶ G29 LEDs
 
 ## Requirements
 
-- Logitech G29 in **PS4** mode (switch on the base), or a G27
+- Logitech G29, or a G27. Set the G29's mode switch (on the base) to **PS3** on Linux, where
+  the kernel driver switches the wheel to its native mode, and to **PS4** on Windows
 - x86_64
 - **Linux:** the `hid-lg4ff` driver (shipped by default in mainstream kernels, CachyOS
   included). The AppImage bundles everything else; the tarball and source builds need
