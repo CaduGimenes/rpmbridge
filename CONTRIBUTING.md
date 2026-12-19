@@ -18,7 +18,6 @@ npm install        # commitlint, Prettier and the commit hook (husky)
 | `ui`                    | Plain HTML/CSS/JS UI, no bundler; translations live in `ui/i18n.js` |
 | `assets`                | Logo and icon sources (SVG)                                         |
 | `packaging`             | udev rule and distribution files                                    |
-| `scripts`               | Scripts used by the release workflow                                |
 
 ## Before opening a PR
 
