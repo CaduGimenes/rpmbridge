@@ -26,16 +26,21 @@ git_release_body = """
 
 ## Install
 
-Download `rpmbridge-{{ version }}-x86_64.AppImage`, make it executable and run it. The
-`x86_64-unknown-linux-gnu` tarball has just the binary and needs `webkit2gtk-4.1` installed.
+- Windows: download `rpmbridge-{{ version }}-x64-setup.exe` and run it.
+- Linux: download `rpmbridge-{{ version }}-x86_64.AppImage`, make it executable and run it. The
+  `x86_64-unknown-linux-gnu` tarball has just the binary and needs `webkit2gtk-4.1` installed.
+- ETS2/ATS plugin for manual installs: `rpmbridge-scs-plugin-{{ version }}.zip`.
+
 See the [README](https://github.com/CaduGimenes/rpmbridge#install) for details.
 
 ## Verify
 
 ```sh
 sha256sum -c SHA256SUMS --ignore-missing
-gh attestation verify rpmbridge-{{ version }}-x86_64.AppImage --repo CaduGimenes/rpmbridge
+gh attestation verify <file> --repo CaduGimenes/rpmbridge
 ```
+
+On Windows, compare the output of `Get-FileHash <file>` in PowerShell with `SHA256SUMS`.
 """
 
 # Not released on its own, but its changes go into the app's changelog (`changelog_include`

@@ -113,7 +113,7 @@ jobs:
           version="${TAG#v}"
           pkg="rpmbridge-${version}-x86_64-unknown-linux-gnu"
           mkdir -p "dist/${pkg}"
-          cp target/release/rpmbridge packaging/99-rpmbridge-leds.rules README.md LICENSE "dist/${pkg}/"
+          cp target/release/rpmbridge packaging/99-rpmbridge-leds.rules README.md GAMES.md LICENSE THIRD_PARTY_NOTICES.md "dist/${pkg}/"
           tar -C dist -czf "dist/${pkg}.tar.gz" "${pkg}"
           rm -rf "dist/${pkg}"
           appimage="rpmbridge-${version}-x86_64.AppImage"

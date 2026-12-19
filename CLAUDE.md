@@ -1,6 +1,7 @@
 # RPM Bridge — notes for Claude
 
-See README.md (usage) and CONTRIBUTING.md (layout, language, commits, releases).
+See README.md (usage), GAMES.md (game setup) and CONTRIBUTING.md (layout, language, commits,
+releases).
 
 - Everything is written in English first: code, comments, commits, PRs, docs and UI strings.
   UI strings go through `ui/i18n.js` with both `en` and `pt-BR`; Rust sends `Problem` codes,
@@ -9,8 +10,8 @@ See README.md (usage) and CONTRIBUTING.md (layout, language, commits, releases).
 - Never decide anything without the maintainer's explicit approval: method, fallback or
   heuristic, UI text, config or extra scope. Approving one thing doesn't approve suggestions made
   with it. When data is missing, ask; don't guess.
-- On every change, review all the Markdown docs (README.md, CONTRIBUTING.md, CLAUDE.md,
-  SECURITY.md, templates in `.github/`) and update whatever the change made stale, in the same
+- On every change, review all the Markdown docs (README.md, GAMES.md, CONTRIBUTING.md,
+  CLAUDE.md, SECURITY.md, THIRD_PARTY_NOTICES.md, templates in `.github/`) and update whatever the change made stale, in the same
   PR.
 - **Never** add a Claude `Co-Authored-By` trailer or a "Generated with Claude Code" footer to
   commits or PRs.

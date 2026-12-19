@@ -59,7 +59,7 @@ const messages = {
     "help.ac_install": "Install the Assetto Corsa app",
     "help.ac_installed": "Installed. Enable RPM Bridge in the game's UI Modules.",
     "problem.assetto_corsa_not_found":
-      "Assetto Corsa wasn't found in your Steam libraries. Install the app by hand (see the README).",
+      "Assetto Corsa wasn't found in your Steam libraries. Install the app by hand (see GAMES.md).",
     "problem.ac_app_install_failed": "Couldn't install the Assetto Corsa app: {detail}",
     "problem.ac_rev_limit_missing":
       "Assetto Corsa is sending data, but not the rev limit. Install the RPM Bridge app for Assetto Corsa and enable it in the game (Options → General → UI Modules).",
@@ -68,7 +68,7 @@ const messages = {
     "help.scs_install": "Install the plugin",
     "help.scs_installed": "Plugin installed in {games}",
     "problem.truck_game_not_found":
-      "ETS2 or ATS wasn't found in your Steam libraries. Install the plugin by hand (see the README).",
+      "ETS2 or ATS wasn't found in your Steam libraries. Install the plugin by hand (see GAMES.md).",
     "problem.scs_plugin_install_failed": "Couldn't install the plugin: {detail}",
     "problem.scs_plugin_in_use":
       "A running game has the plugin loaded. Close ETS2/ATS and try again.",
@@ -145,7 +145,7 @@ const messages = {
     "help.ac_install": "Instalar o app do Assetto Corsa",
     "help.ac_installed": "Instalado. Ative o RPM Bridge nos UI Modules do jogo.",
     "problem.assetto_corsa_not_found":
-      "Assetto Corsa não encontrado nas bibliotecas da Steam. Instale o app manualmente (veja o README).",
+      "Assetto Corsa não encontrado nas bibliotecas da Steam. Instale o app manualmente (veja o GAMES.md).",
     "problem.ac_app_install_failed": "Não foi possível instalar o app do Assetto Corsa: {detail}",
     "problem.ac_rev_limit_missing":
       "O Assetto Corsa está enviando dados, mas não o limite de giro. Instale o app do RPM Bridge para o Assetto Corsa e ative-o no jogo (Options → General → UI Modules).",
@@ -154,7 +154,7 @@ const messages = {
     "help.scs_install": "Instalar o plugin",
     "help.scs_installed": "Plugin instalado em {games}",
     "problem.truck_game_not_found":
-      "ETS2 ou ATS não encontrado nas bibliotecas da Steam. Instale o plugin manualmente (veja o README).",
+      "ETS2 ou ATS não encontrado nas bibliotecas da Steam. Instale o plugin manualmente (veja o GAMES.md).",
     "problem.scs_plugin_install_failed": "Não foi possível instalar o plugin: {detail}",
     "problem.scs_plugin_in_use":
       "Um jogo aberto está usando o plugin. Feche o ETS2/ATS e tente de novo.",
