@@ -243,6 +243,7 @@ main {
 
 .game-state.err {
   color: #ffb4ae;
+  white-space: normal;
 }
 
 .dot {

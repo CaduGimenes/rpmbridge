@@ -61,6 +61,8 @@ const messages = {
     "problem.assetto_corsa_not_found":
       "Assetto Corsa wasn't found in your Steam libraries. Install the app by hand (see the README).",
     "problem.ac_app_install_failed": "Couldn't install the Assetto Corsa app: {detail}",
+    "problem.ac_rev_limit_missing":
+      "Assetto Corsa is sending data, but not the rev limit. Install the RPM Bridge app for Assetto Corsa and enable it in the game (Options → General → UI Modules).",
     "help.scs_html":
       "These games need a telemetry plugin. Close the game, click the button to copy it into every ETS2/ATS install found in Steam, then start the game and accept the SDK message. To change the port, restart the game afterwards.",
     "help.scs_install": "Install the plugin",
@@ -143,6 +145,8 @@ const messages = {
     "problem.assetto_corsa_not_found":
       "Assetto Corsa não encontrado nas bibliotecas da Steam. Instale o app manualmente (veja o README).",
     "problem.ac_app_install_failed": "Não foi possível instalar o app do Assetto Corsa: {detail}",
+    "problem.ac_rev_limit_missing":
+      "O Assetto Corsa está enviando dados, mas não o limite de giro. Instale o app do RPM Bridge para o Assetto Corsa e ative-o no jogo (Options → General → UI Modules).",
     "help.scs_html":
       "Esses jogos precisam de um plugin de telemetria. Feche o jogo, clique no botão para copiá-lo para todas as instalações do ETS2/ATS encontradas na Steam, depois abra o jogo e aceite a mensagem do SDK. Se mudar a porta, reinicie o jogo.",
     "help.scs_install": "Instalar o plugin",

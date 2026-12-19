@@ -6,6 +6,9 @@ See README.md (usage) and CONTRIBUTING.md (layout, language, commits, releases).
   UI strings go through `ui/i18n.js` with both `en` and `pt-BR`; Rust sends `Problem` codes,
   never user-facing text.
 - PRs: short and plain, like a person wrote them.
+- Never decide anything without the maintainer's explicit approval: method, fallback or
+  heuristic, UI text, config or extra scope. Approving one thing doesn't approve suggestions made
+  with it. When data is missing, ask; don't guess.
 - On every change, review all the Markdown docs (README.md, CONTRIBUTING.md, CLAUDE.md,
   SECURITY.md, templates in `.github/`) and update whatever the change made stale, in the same
   PR.

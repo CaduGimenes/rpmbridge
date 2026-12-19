@@ -35,6 +35,8 @@ pub enum Problem {
     /// No Assetto Corsa install was found in the Steam libraries.
     AssettoCorsaNotFound,
     AcAppInstallFailed(String),
+    /// Assetto Corsa is sending data, but the in-game app isn't reporting the rev limit.
+    AcRevLimitMissing,
 }
 
 impl Problem {
