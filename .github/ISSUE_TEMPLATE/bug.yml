@@ -1,0 +1,42 @@
+name: Bug
+description: Algo não funciona como deveria
+labels: [bug]
+body:
+  - type: textarea
+    id: descricao
+    attributes:
+      label: O que aconteceu?
+      description: O que você esperava e o que aconteceu de fato.
+    validations:
+      required: true
+  - type: input
+    id: volante
+    attributes:
+      label: Volante
+      placeholder: Logitech G29 (modo PS4)
+    validations:
+      required: true
+  - type: dropdown
+    id: jogo
+    attributes:
+      label: Jogo
+      options: [Forza Horizon 5, DiRT Rally 2.0, Outro]
+    validations:
+      required: true
+  - type: input
+    id: sistema
+    attributes:
+      label: Distro e kernel
+      description: Saída de `uname -r` e nome da distro.
+      placeholder: CachyOS, 6.x.y-cachyos
+  - type: textarea
+    id: leds
+    attributes:
+      label: LEDs detectados
+      description: Saída de `ls /sys/class/leds | grep RPM`
+      render: text
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do RPM Bridge
+      placeholder: v1.0.0

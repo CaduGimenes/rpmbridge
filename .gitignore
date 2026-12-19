@@ -1,0 +1,25 @@
+# Rust / Cargo
+/target/
+**/target/
+
+# Tauri (generated at build time)
+/src-tauri/gen/schemas/
+
+# Node (lint tooling)
+node_modules/
+
+# Release artifacts
+/dist/
+
+# Editors and OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*~
+.DS_Store
+
+# Logs and local environment
+*.log
+.env
+.env.*

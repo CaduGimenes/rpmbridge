@@ -1,0 +1,23 @@
+{
+  "name": "rpmbridge",
+  "version": "0.0.0-development",
+  "private": true,
+  "description": "Lint tooling for RPM Bridge (the app itself is Rust/Tauri).",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CaduGimenes/rpmbridge.git"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "commitlint": "commitlint --edit"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "husky": "^9.1.7",
+    "prettier": "^3"
+  }
+}

@@ -1,0 +1,7 @@
+# RPM Bridge: lets regular users drive the RPM LEDs of Logitech wheels exposed by the
+# hid-lg4ff kernel driver (e.g. /sys/class/leds/0003:046D:C24F.0005::RPM1).
+#
+# Install:
+#   sudo install -m644 99-rpmbridge-leds.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=leds
+ACTION=="add", SUBSYSTEM=="leds", KERNEL=="*::RPM[1-5]", RUN+="/usr/bin/chmod 0666 /sys%p/brightness"
