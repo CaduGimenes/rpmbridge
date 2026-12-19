@@ -13,7 +13,10 @@ const GAME_LABELS = { forza_horizon5: "Forza Horizon 5", dirt_rally2: "DiRT Rall
 const LED_COLORS = ["green", "green", "amber", "amber", "red"];
 
 let config = null;
+let appInfo = null;
 let lastStatus = null;
+let update = null;
+let updateProgress = null;
 let saveTimer = null;
 let savedTimer = null;
 const gameRows = new Map();
@@ -181,6 +184,8 @@ function applyLanguage() {
     el.textContent = t("leds.threshold", { n: Number(el.dataset.index) + 1 });
   });
   renderFlashHz();
+  if (appInfo) $("version").textContent = t("about.version", { version: appInfo.version });
+  renderUpdate();
   if (lastStatus) renderStatus(lastStatus);
 }
 
@@ -208,6 +213,7 @@ function renderConfig() {
   }
   $("network").checked = config.accept_from_network;
   $("leds-enabled").checked = config.leds.enabled;
+  $("check-updates").checked = config.check_updates;
 
   document.querySelectorAll("#thresholds input").forEach((input) => {
     const value = Math.round(config.leds.thresholds[Number(input.dataset.index)] * 100);
@@ -286,16 +292,92 @@ function bindControls() {
   });
 }
 
+// ---------- Updates ----------
+
+function renderUpdate() {
+  $("update").hidden = !update;
+  if (!update) return;
+  const selfUpdate = appInfo?.self_update ?? false;
+  $("update-install").hidden = !selfUpdate;
+  $("update-download").hidden = selfUpdate;
+  $("update-text").textContent = updateProgress
+    ? t("update.downloading", { percent: updateProgress })
+    : t("update.available", { version: update.version });
+}
+
+function updateMessage(message) {
+  $("update-message").textContent = message;
+}
+
+/** Looks for a new release. `manual` reports "up to date" and errors; background checks stay quiet. */
+async function checkForUpdate(manual) {
+  const button = $("update-check");
+  button.disabled = true;
+  if (manual) updateMessage(t("update.checking"));
+  try {
+    update = await invoke("check_update");
+    if (manual) updateMessage(update ? "" : t("update.up_to_date"));
+  } catch (problem) {
+    if (manual) updateMessage(describeProblem(problem));
+  } finally {
+    button.disabled = false;
+    renderUpdate();
+  }
+}
+
+async function installUpdate() {
+  const buttons = [$("update-install"), $("update-dismiss")];
+  buttons.forEach((b) => (b.disabled = true));
+  updateProgress = "0%";
+  renderUpdate();
+  try {
+    // On success the app restarts and this never returns.
+    await invoke("install_update");
+  } catch (problem) {
+    updateProgress = null;
+    update = null;
+    renderUpdate();
+    updateMessage(describeProblem(problem));
+  } finally {
+    buttons.forEach((b) => (b.disabled = false));
+  }
+}
+
+function bindUpdates() {
+  $("update-check").addEventListener("click", () => checkForUpdate(true));
+  $("update-install").addEventListener("click", installUpdate);
+  $("update-download").addEventListener("click", () =>
+    invoke("open_release_page", { version: update?.version ?? null }),
+  );
+  $("update-dismiss").addEventListener("click", () => {
+    update = null;
+    renderUpdate();
+  });
+  $("check-updates").addEventListener("change", (e) => {
+    config.check_updates = e.target.checked;
+    scheduleSave();
+  });
+}
+
 async function init() {
-  config = await invoke("get_config");
+  [config, appInfo] = await Promise.all([invoke("get_config"), invoke("app_info")]);
   // Rows are created up front so ports can be edited before any status arrives.
   Object.keys(CONFIG_KEY).forEach(gameRow);
   buildThresholdSliders();
   buildLanguageSelect();
   bindControls();
+  bindUpdates();
   renderConfig();
   applyLanguage();
   await listen("status", (event) => renderStatus(event.payload));
+  await listen("update-progress", (event) => {
+    const [downloaded, total] = event.payload;
+    updateProgress = total
+      ? pct(Math.min(downloaded / total, 1))
+      : `${Math.round(downloaded / 1e6)} MB`;
+    renderUpdate();
+  });
+  if (config.check_updates) checkForUpdate(false);
 }
 
 init();

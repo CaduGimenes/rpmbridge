@@ -441,3 +441,32 @@ button:disabled {
   opacity: 0.6;
   cursor: progress;
 }
+
+/* Update banner */
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  font-size: 14px;
+}
+
+.banner[hidden] {
+  display: none;
+}
+
+.banner-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.banner button {
+  padding: 6px 12px;
+  font-size: 13px;
+}

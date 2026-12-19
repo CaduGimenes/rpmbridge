@@ -34,6 +34,13 @@
       "icons/icon.png",
       "icons/icon.ico",
       "icons/icon.icns"
-    ]
+    ],
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZBQkQxQzMwOUFCNjU2OTUKUldTVlZyYWFNQnk5YXEreFVyN3VwZ1I1VkVxRkY1Sk45ZmJUUzNoaXRzamVQb0g4NWoxM0dxTDYK",
+      "endpoints": ["https://github.com/CaduGimenes/rpmbridge/releases/latest/download/latest.json"]
+    }
   }
 }

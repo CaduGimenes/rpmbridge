@@ -54,6 +54,13 @@ ls /sys/class/leds | grep RPM
    **Fix permissions** and enter your password: it installs a udev rule that lets regular
    users drive the wheel's RPM LEDs (and nothing else). This is only needed once.
 
+### Updates
+
+The AppImage checks for a new release when it starts (you can turn this off under **About**).
+When there is one, click **Update and restart**: it downloads the new AppImage, checks its
+signature and replaces the old file in place. The tarball can't update itself; it only links to
+the new release.
+
 <details>
 <summary>Using the tarball instead of the AppImage</summary>
 

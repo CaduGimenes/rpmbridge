@@ -27,6 +27,8 @@ pub struct Config {
     pub leds: LedConfig,
     /// UI language: `"auto"` follows the system, otherwise one of [`LANGUAGES`].
     pub language: String,
+    /// Look for a new release when the app starts.
+    pub check_updates: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -61,6 +63,7 @@ impl Default for Config {
             accept_from_network: false,
             leds: LedConfig::default(),
             language: AUTO_LANGUAGE.into(),
+            check_updates: true,
         }
     }
 }

@@ -25,6 +25,10 @@ pub enum Problem {
     /// The user closed the password prompt.
     UdevInstallCancelled,
     UdevInstallFailed(String),
+    UpdateCheckFailed(String),
+    UpdateInstallFailed(String),
+    /// Only the AppImage can replace itself; other installs must be updated by hand.
+    UpdateUnsupported,
 }
 
 impl Problem {

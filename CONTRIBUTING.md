@@ -64,12 +64,22 @@ fix(leds): reconnect when the wheel is plugged back in
    `RELEASE_APP_PRIVATE_KEY` secret), so the release PR gets CI checks like any other PR.
 2. Merging that PR creates the `vX.Y.Z` tag and a **draft** GitHub release.
 3. The `Release assets` workflow builds, on Ubuntu 22.04, the AppImage and a tarball with the
-   binary, writes `SHA256SUMS`, attests the build provenance of every file, attaches them to
+   binary, signs the AppImage for the in-app updater (`.sig` and `latest.json`), writes
+   `SHA256SUMS`, attests the build provenance of every file, attaches them to
    the draft and publishes it. PRs don't build release files.
 
 Releases are immutable once published, and `v*` tags can't be moved or deleted. Don't change
 the version by hand. To rebuild the files of a release that is still a draft, run the
 `Release assets` workflow by hand with its tag.
+
+### Updater signing key
+
+The in-app updater only installs AppImages signed with the key whose public half is in
+`src-tauri/tauri.conf.json` (`plugins.updater.pubkey`). The private key and its password live
+only in the `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secrets. If
+they're lost or leaked, generate a new pair with `npx @tauri-apps/cli signer generate`, replace
+the secrets and the public key, and note in the release that users must download that version
+by hand once: older installs can't verify updates signed with the new key.
 
 ## Adding a game
 
