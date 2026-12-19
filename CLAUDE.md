@@ -10,6 +10,8 @@ See README.md (usage) and CONTRIBUTING.md (layout, language, commits, releases).
   commits or PRs.
 - Version and CHANGELOG belong to release-plz: don't edit `version` in Cargo.toml by hand.
 - `main` is protected: every change goes through a squash-merged PR with passing checks.
+- The AppImage is built only by the release workflow, after a release is cut. Don't build it
+  on PRs or locally.
 - New logic goes in `rpmbridge-core` with tests; `src-tauri` only bridges to the UI.
 - The app runs on the gaming PC (CachyOS). On the dev server, build through Docker (local image
   `rpmbridge-build`: Arch + Rust + WebKitGTK):

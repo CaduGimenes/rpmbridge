@@ -61,8 +61,8 @@ fix(leds): reconnect when the wheel is plugged back in
 1. On every push to `main`, [release-plz](https://release-plz.dev) opens or updates a
    `chore: release vX.Y.Z` PR with the new version in `Cargo.toml` and `CHANGELOG.md`.
 2. Merging that PR creates the `vX.Y.Z` tag and the GitHub release.
-3. The workflow builds the AppImage on Ubuntu 22.04 and attaches it to the release, together
-   with the udev rule. To build it locally: `scripts/build-appimage.sh <version>`.
+3. Only then the workflow builds the AppImage on Ubuntu 22.04 and attaches it to the release,
+   together with the udev rule. PRs don't build AppImages.
 
 Don't change the version by hand.
 
