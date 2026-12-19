@@ -2808,7 +2808,7 @@ dependencies = [
 
 [[package]]
 name = "rpmbridge"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "rpmbridge-core",
  "serde",
@@ -2821,7 +2821,7 @@ dependencies = [
 
 [[package]]
 name = "rpmbridge-core"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "dirs",
  "hidapi",
@@ -2832,7 +2832,7 @@ dependencies = [
 
 [[package]]
 name = "rpmbridge-scs"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "rpmbridge-core",
 ]
