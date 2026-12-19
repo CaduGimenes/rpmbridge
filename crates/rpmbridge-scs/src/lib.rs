@@ -352,6 +352,39 @@ mod tests {
     }
 
     #[test]
+    fn rejects_other_versions_games_and_null_params() {
+        let params = TelemetryInitParams {
+            common: SdkInitParams {
+                game_name: c"Some other game".as_ptr(),
+                game_id: c"other".as_ptr(),
+                game_version: 0,
+                log: fake_log,
+            },
+            register_for_event: fake_register_event,
+            unregister_from_event: fake_unregister_event,
+            register_for_channel: fake_register_channel,
+            unregister_from_channel: fake_unregister_channel,
+        };
+        // SAFETY: `params` is valid for each call; null is part of what's being tested.
+        unsafe {
+            assert_eq!(
+                scs_telemetry_init(0x0002_0000, &raw const params),
+                sdk::RESULT_UNSUPPORTED
+            );
+            assert_eq!(
+                scs_telemetry_init(sdk::TELEMETRY_VERSION_1_01, std::ptr::null()),
+                sdk::RESULT_UNSUPPORTED
+            );
+            assert_eq!(
+                scs_telemetry_init(sdk::TELEMETRY_VERSION_1_01, &raw const params),
+                sdk::RESULT_UNSUPPORTED
+            );
+        }
+    }
+
+    /// The only test that starts the plugin: `PLUGIN` is global, so a second one running in
+    /// parallel would see this one's state.
+    #[test]
     fn sends_what_the_game_reports() {
         let app = UdpSocket::bind((LOCALHOST, 0)).expect("bind");
         app.set_read_timeout(Some(Duration::from_secs(2)))
