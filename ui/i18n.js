@@ -55,7 +55,7 @@ const messages = {
     "help.ams2_html":
       "Options → System: <b>UDP Frequency</b> above 0 and <b>UDP Protocol Version</b> set to <b>Project CARS 2</b>. The game broadcasts on port <code>5606</code> to the local network.",
     "help.ac_html":
-      "RPM Bridge connects to the game's telemetry on port <code>9996</code> by itself. The game doesn't send the rev limit, so install the small RPM Bridge app into the game and enable it once in <b>Options → General → UI Modules</b> (or in Content Manager). Without it, the app guesses the limit from the highest RPM it sees.",
+      "RPM Bridge connects to the game's telemetry on port <code>9996</code> by itself. The game doesn't send the rev limit, so install the small RPM Bridge app into the game and enable it once in <b>Options → General → UI Modules</b> (or in Content Manager).",
     "help.ac_install": "Install the Assetto Corsa app",
     "help.ac_installed": "Installed. Enable RPM Bridge in the game's UI Modules.",
     "problem.assetto_corsa_not_found":
@@ -137,7 +137,7 @@ const messages = {
     "help.ams2_html":
       "Options → System (Opções → Sistema): <b>UDP Frequency</b> acima de 0 e <b>UDP Protocol Version</b> em <b>Project CARS 2</b>. O jogo transmite na porta <code>5606</code> para a rede local.",
     "help.ac_html":
-      "O RPM Bridge se conecta sozinho à telemetria do jogo na porta <code>9996</code>. O jogo não envia o limite de giro, então instale o pequeno app do RPM Bridge no jogo e ative-o uma vez em <b>Options → General → UI Modules</b> (ou no Content Manager). Sem ele, o app estima o limite pelo maior RPM que vê.",
+      "O RPM Bridge se conecta sozinho à telemetria do jogo na porta <code>9996</code>. O jogo não envia o limite de giro, então instale o pequeno app do RPM Bridge no jogo e ative-o uma vez em <b>Options → General → UI Modules</b> (ou no Content Manager).",
     "help.ac_install": "Instalar o app do Assetto Corsa",
     "help.ac_installed": "Instalado. Ative o RPM Bridge nos UI Modules do jogo.",
     "problem.assetto_corsa_not_found":

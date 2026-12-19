@@ -172,10 +172,6 @@ Copy the [`packaging/assetto-corsa/rpmbridge`](packaging/assetto-corsa/rpmbridge
 
 </details>
 
-Without the in-game app, RPM Bridge guesses the limit from the highest RPM it has seen with each
-car (kept in `assetto_corsa_rpm.json` next to the app's settings), which is only right after
-you've hit the limiter.
-
 Assetto Corsa Competizione and Assetto Corsa EVO aren't supported: their UDP telemetry has no
 RPM.
 
