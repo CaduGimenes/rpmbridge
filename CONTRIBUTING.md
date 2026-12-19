@@ -98,5 +98,9 @@ by hand once: older installs can't verify updates signed with the new key.
 4. Add its listener (enabled + default port) to `Config`, and its key and label to `CONFIG_KEY`
    and `GAME_LABELS` in `ui/main.js`, with any help text in both languages.
 
+Packets that stand alone only need the parser. If the game must be asked for data or the app
+has to remember something between packets (Assetto Corsa), implement `telemetry::Session` and
+pick the game's `Transport` (listen, listen for broadcasts, or connect to the game).
+
 Games without UDP telemetry need something that runs inside the game and sends it, like the
 ETS2/ATS plugin in `crates/rpmbridge-scs`.

@@ -52,6 +52,10 @@ const messages = {
     "problem.port_permission_denied": "No permission to use this port",
     "problem.bind_failed": "Couldn't listen: {detail}",
     "problem.config_save_failed": "Couldn't save the settings: {detail}",
+    "help.ams2_html":
+      "Options → System: <b>UDP Frequency</b> above 0 and <b>UDP Protocol Version</b> set to <b>Project CARS 2</b>. The game broadcasts on port <code>5606</code> to the local network.",
+    "help.ac_html":
+      "Nothing to set up: RPM Bridge connects to the game's telemetry on port <code>9996</code> while you're on track. The game doesn't report the rev limit, so the app learns it per car: rev each new car to the limiter once.",
     "help.scs_html":
       "These games need a telemetry plugin. Close the game, click the button to copy it into every ETS2/ATS install found in Steam, then start the game and accept the SDK message. To change the port, restart the game afterwards.",
     "help.scs_install": "Install the plugin",
@@ -125,6 +129,10 @@ const messages = {
     "problem.port_permission_denied": "Sem permissão para usar esta porta",
     "problem.bind_failed": "Não foi possível escutar: {detail}",
     "problem.config_save_failed": "Não foi possível salvar a configuração: {detail}",
+    "help.ams2_html":
+      "Options → System (Opções → Sistema): <b>UDP Frequency</b> acima de 0 e <b>UDP Protocol Version</b> em <b>Project CARS 2</b>. O jogo transmite na porta <code>5606</code> para a rede local.",
+    "help.ac_html":
+      "Nada para configurar: o RPM Bridge se conecta à telemetria do jogo na porta <code>9996</code> enquanto você está na pista. O jogo não informa o limite de giro, então o app aprende por carro: leve cada carro novo até o limitador uma vez.",
     "help.scs_html":
       "Esses jogos precisam de um plugin de telemetria. Feche o jogo, clique no botão para copiá-lo para todas as instalações do ETS2/ATS encontradas na Steam, depois abra o jogo e aceite a mensagem do SDK. Se mudar a porta, reinicie o jogo.",
     "help.scs_install": "Instalar o plugin",

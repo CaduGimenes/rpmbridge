@@ -12,8 +12,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 Real shift lights on Linux and Windows: lights up the **Logitech G29 rev LEDs** from
-**Forza Horizon 5**, **DiRT Rally 2.0**, **Euro Truck Simulator 2** and
-**American Truck Simulator** telemetry, with a native desktop app
+**Forza Horizon 5**, **DiRT Rally 2.0**, **Automobilista 2**, **Assetto Corsa**,
+**Euro Truck Simulator 2** and **American Truck Simulator** telemetry, with a native desktop app
 (Rust + [Tauri 2](https://tauri.app)).
 The UI is available in English and Brazilian Portuguese.
 
@@ -30,7 +30,7 @@ Game ──UDP──▶ RPM Bridge ──▶ G29 LEDs
 
 - The games send telemetry over UDP (current and max RPM, gear, speed). ETS2 and ATS have no UDP
   telemetry, so RPM Bridge ships a small plugin that runs inside the game and sends it.
-- RPM Bridge listens to both games at once and follows whichever is sending data.
+- RPM Bridge listens to all the games at once and follows whichever is sending data.
 - On Linux the LEDs are driven through the kernel driver (`hid-lg4ff`), without root once the
   udev rule is installed. On Windows the app talks to the wheel over HID directly.
 
@@ -146,6 +146,23 @@ on Windows, in `Documents\My Games\DiRT Rally 2.0\hardwaresettings\`. Set the `u
 ```xml
 <udp enabled="true" extradata="3" ip="127.0.0.1" port="20777" delay="1" />
 ```
+
+### Automobilista 2
+
+In **Options → System**, set **UDP Frequency** above 0 and **UDP Protocol Version** to
+**Project CARS 2**. The game broadcasts to the local network on port `5606`, so RPM Bridge
+listens on every network interface for this game.
+
+### Assetto Corsa
+
+The original Assetto Corsa (2014). Nothing to set up: while you're on track, RPM Bridge connects
+to the game's telemetry server on `127.0.0.1:9996`. The game doesn't report the rev limit, so the
+app learns it per car from the highest RPM it sees and remembers it: rev each new car to the
+limiter once, and its LEDs are right from then on. To start over, delete
+`assetto_corsa_rpm.json` next to the app's settings file.
+
+Assetto Corsa Competizione and Assetto Corsa EVO aren't supported: their UDP telemetry has no
+RPM.
 
 ### Euro Truck Simulator 2 / American Truck Simulator
 
