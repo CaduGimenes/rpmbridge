@@ -29,6 +29,10 @@ cargo test --workspace
 npx prettier --check .
 ```
 
+Every PR needs the checks to pass and an approval from the maintainer (see
+`.github/CODEOWNERS`) before it can be merged. Pushing new commits after an approval asks for
+a new review.
+
 ## Language
 
 Everything is written in English first: code, comments, commits, docs and UI strings. The UI
