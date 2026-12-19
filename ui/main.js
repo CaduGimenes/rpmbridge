@@ -30,6 +30,10 @@ let lastStatus = null;
 let update = null;
 let updateProgress = null;
 let saveTimer = null;
+/** Counts edits, so a save reply that is already outdated doesn't overwrite newer edits. */
+let edits = 0;
+/** The slider being dragged, left alone when the config is rendered. */
+let dragging = null;
 let savedTimer = null;
 const gameRows = new Map();
 
@@ -228,26 +232,35 @@ function renderConfig() {
   $("check-updates").checked = config.check_updates;
 
   document.querySelectorAll("#thresholds input").forEach((input) => {
+    if (input === dragging) return;
     const value = Math.round(config.leds.thresholds[Number(input.dataset.index)] * 100);
     input.value = String(value);
     input.nextElementSibling.textContent = `${value}%`;
   });
-  $("flash-at").value = String(Math.round(config.leds.flash_at * 100));
-  $("flash-at-value").textContent = pct(config.leds.flash_at);
-  $("flash-hz").value = String(config.leds.flash_hz);
+  if ($("flash-at") !== dragging) {
+    $("flash-at").value = String(Math.round(config.leds.flash_at * 100));
+    $("flash-at-value").textContent = pct(config.leds.flash_at);
+  }
+  if ($("flash-hz") !== dragging) $("flash-hz").value = String(config.leds.flash_hz);
   renderFlashHz();
   renderMarks();
 }
 
 function scheduleSave() {
+  edits += 1;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(save, 300);
 }
 
 async function save() {
   try {
-    config = await invoke("set_config", { config });
-    renderConfig();
+    const sent = edits;
+    const saved = await invoke("set_config", { config });
+    // Edited again while saving: keep the newer edits, their own save is already scheduled.
+    if (sent === edits) {
+      config = saved;
+      renderConfig();
+    }
     showMessage(t("saved"));
   } catch (problem) {
     showMessage(describeProblem(problem));
@@ -262,6 +275,16 @@ function showMessage(message) {
 }
 
 function bindControls() {
+  document.addEventListener("pointerdown", (e) => {
+    if (e.target instanceof HTMLInputElement && e.target.type === "range") dragging = e.target;
+  });
+  const stopDragging = () => {
+    if (!dragging) return;
+    dragging = null;
+    renderConfig();
+  };
+  document.addEventListener("pointerup", stopDragging);
+  document.addEventListener("pointercancel", stopDragging);
   $("network").addEventListener("change", (e) => {
     config.accept_from_network = e.target.checked;
     scheduleSave();
