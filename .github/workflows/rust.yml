@@ -27,12 +27,16 @@ jobs:
   check:
     name: fmt, clippy and tests
     runs-on: ubuntu-latest
-    # Arch Linux: same base as CachyOS, where the app is used
-    container: archlinux:latest
+    # Arch Linux: same base as CachyOS, where the app is used. Pinned so an Arch update can't
+    # break this required check on its own; to update, take the digest from
+    # `docker buildx imagetools inspect archlinux:latest`.
+    container: archlinux:latest@sha256:41533ff3bb032b592d715e3b9cb77853bb2135778af096eb618cec6e80eac08c
     steps:
       - name: Install system dependencies
         run: pacman -Syu --noconfirm --needed base-devel rust webkit2gtk-4.1 xdotool librsvg git
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Formatting
         run: cargo fmt --all --check

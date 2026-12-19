@@ -4,4 +4,9 @@
 # Install:
 #   sudo install -m644 99-rpmbridge-leds.rules /etc/udev/rules.d/
 #   sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=leds --action=add
-ACTION=="add", SUBSYSTEM=="leds", KERNEL=="*::RPM[1-5]", RUN+="/usr/bin/chmod 0666 /sys%p/brightness"
+#
+# Why 0666: these are sysfs files, so udev's `uaccess` (access for the logged-in user) doesn't
+# apply to them, and limiting them to a group would mean adding every user to that group. Only
+# the brightness of the five RPM LEDs becomes writable.
+# `/bin/sh` finds chmod on any distro, whether /bin is merged into /usr or not.
+ACTION=="add", SUBSYSTEM=="leds", KERNEL=="*::RPM[1-5]", RUN+="/bin/sh -c 'chmod 0666 /sys%p/brightness'"
