@@ -1,0 +1,38 @@
+name: AppImage
+
+# Builds the AppImage for every PR so it can be tested before merging.
+# Releases build it again from the tag (see release.yml).
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: appimage-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build AppImage
+    # Old glibc, so the AppImage runs on older and newer distros.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev librsvg2-dev file
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build AppImage
+        run: ./scripts/build-appimage.sh "pr-${{ github.event.pull_request.number || github.run_number }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rpmbridge-appimage
+          path: dist/
+          retention-days: 14

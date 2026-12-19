@@ -38,15 +38,32 @@ ls /sys/class/leds | grep RPM
 
 ## Install
 
-1. Download the `.tar.gz` from the [latest release](https://github.com/CaduGimenes/rpmbridge/releases) and extract it.
-2. Install the udev rule (once) and replug the wheel:
+1. Download `rpmbridge-<version>-x86_64.AppImage` from the
+   [latest release](https://github.com/CaduGimenes/rpmbridge/releases).
+2. Make it executable and run it:
 
    ```sh
-   sudo install -m644 99-rpmbridge-leds.rules /etc/udev/rules.d/
-   sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=leds
+   chmod +x rpmbridge-*-x86_64.AppImage
+   ./rpmbridge-*-x86_64.AppImage
    ```
 
-3. Run `./rpmbridge`.
+   On Arch/CachyOS, AppImages need `fuse2` (`sudo pacman -S fuse2`).
+
+3. The first time, the app will say it has no permission to control the LEDs. Click
+   **Fix permissions** and enter your password: it installs a udev rule that lets regular
+   users drive the wheel's RPM LEDs (and nothing else). This is only needed once.
+
+<details>
+<summary>Installing the udev rule by hand</summary>
+
+The rule is also attached to each release (`99-rpmbridge-leds.rules`):
+
+```sh
+sudo install -m644 99-rpmbridge-leds.rules /etc/udev/rules.d/
+sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=leds --action=add
+```
+
+</details>
 
 ## Game setup
 

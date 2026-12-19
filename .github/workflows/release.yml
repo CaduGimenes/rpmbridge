@@ -59,26 +59,32 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  # Builds the binary on Arch Linux (same base as CachyOS) and attaches it to the release.
-  binary:
-    name: Build and upload binary
+  # Builds the AppImage on Ubuntu 22.04 (old glibc, so it runs on older and newer distros)
+  # and attaches it to the release.
+  appimage:
+    name: Build and upload AppImage
     needs: release
     if: needs.release.outputs.tag != ''
-    runs-on: ubuntu-latest
-    container: archlinux:latest
+    runs-on: ubuntu-22.04
     permissions:
       contents: write
     steps:
-      - name: Install system dependencies
-        run: pacman -Syu --noconfirm --needed base-devel rust webkit2gtk-4.1 xdotool librsvg git github-cli
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.release.outputs.tag }}
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev librsvg2-dev file
+      - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Build package
-        run: ./scripts/package.sh "${{ needs.release.outputs.version }}"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build AppImage
+        run: ./scripts/build-appimage.sh "${{ needs.release.outputs.version }}"
       - name: Upload to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.release.outputs.tag }}
-        run: gh release upload "$TAG" dist/*.tar.gz --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
