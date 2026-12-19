@@ -49,10 +49,8 @@ body {
 }
 
 .brand-mark {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  background: linear-gradient(90deg, var(--green) 0 40%, var(--amber) 40% 80%, var(--red) 80%);
+  width: 28px;
+  height: 28px;
 }
 
 main {
