@@ -73,7 +73,7 @@ pub struct Engine {
 }
 
 impl Engine {
-    /// Starts the engine using the sysfs LEDs.
+    /// Starts the engine using the wheel's LEDs (sysfs on Linux, HID on Windows).
     pub fn start<F>(config: Config, on_status: F) -> Self
     where
         F: FnMut(&Status) + Send + 'static,

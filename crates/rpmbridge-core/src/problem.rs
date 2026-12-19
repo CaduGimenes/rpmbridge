@@ -27,7 +27,8 @@ pub enum Problem {
     UdevInstallFailed(String),
     UpdateCheckFailed(String),
     UpdateInstallFailed(String),
-    /// Only the AppImage can replace itself; other installs must be updated by hand.
+    /// Only the AppImage and the Windows install can replace themselves; the Linux tarball must
+    /// be updated by hand.
     UpdateUnsupported,
     /// No ETS2/ATS install was found in the Steam libraries.
     TruckGameNotFound,
