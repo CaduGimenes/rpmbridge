@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0](https://github.com/CaduGimenes/rpmbridge/compare/v0.3.0...v0.4.0) - 2026-12-19
+
+### Added
+
+- support Euro Truck Simulator 2 and American Truck Simulator ([#15](https://github.com/CaduGimenes/rpmbridge/pull/15))
+- support Automobilista 2 and Assetto Corsa ([#16](https://github.com/CaduGimenes/rpmbridge/pull/16))
+
 ## [0.3.0](https://github.com/CaduGimenes/rpmbridge/compare/v0.2.0...v0.3.0) - 2026-12-19
 
 ### Added
