@@ -30,10 +30,10 @@ jobs:
         run: npx prettier --check .
       - name: Commit messages of the PR
         if: github.event_name == 'pull_request'
-        run: >-
-          npx commitlint --verbose
-          --from ${{ github.event.pull_request.base.sha }}
-          --to ${{ github.event.pull_request.head.sha }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: npx commitlint --verbose --from "$BASE_SHA" --to "$HEAD_SHA"
       - name: Message of the last commit
         if: github.event_name == 'push'
         run: npx commitlint --verbose --last
