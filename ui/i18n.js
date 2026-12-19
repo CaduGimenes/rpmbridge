@@ -55,7 +55,12 @@ const messages = {
     "help.ams2_html":
       "Options → System: <b>UDP Frequency</b> above 0 and <b>UDP Protocol Version</b> set to <b>Project CARS 2</b>. The game broadcasts on port <code>5606</code> to the local network.",
     "help.ac_html":
-      "Nothing to set up: RPM Bridge connects to the game's telemetry on port <code>9996</code> while you're on track. The game doesn't report the rev limit, so the app learns it per car: rev each new car to the limiter once.",
+      "RPM Bridge connects to the game's telemetry on port <code>9996</code> by itself. The game doesn't send the rev limit, so install the small RPM Bridge app into the game and enable it once in <b>Options → General → UI Modules</b> (or in Content Manager). Without it, the app guesses the limit from the highest RPM it sees.",
+    "help.ac_install": "Install the Assetto Corsa app",
+    "help.ac_installed": "Installed. Enable RPM Bridge in the game's UI Modules.",
+    "problem.assetto_corsa_not_found":
+      "Assetto Corsa wasn't found in your Steam libraries. Install the app by hand (see the README).",
+    "problem.ac_app_install_failed": "Couldn't install the Assetto Corsa app: {detail}",
     "help.scs_html":
       "These games need a telemetry plugin. Close the game, click the button to copy it into every ETS2/ATS install found in Steam, then start the game and accept the SDK message. To change the port, restart the game afterwards.",
     "help.scs_install": "Install the plugin",
@@ -132,7 +137,12 @@ const messages = {
     "help.ams2_html":
       "Options → System (Opções → Sistema): <b>UDP Frequency</b> acima de 0 e <b>UDP Protocol Version</b> em <b>Project CARS 2</b>. O jogo transmite na porta <code>5606</code> para a rede local.",
     "help.ac_html":
-      "Nada para configurar: o RPM Bridge se conecta à telemetria do jogo na porta <code>9996</code> enquanto você está na pista. O jogo não informa o limite de giro, então o app aprende por carro: leve cada carro novo até o limitador uma vez.",
+      "O RPM Bridge se conecta sozinho à telemetria do jogo na porta <code>9996</code>. O jogo não envia o limite de giro, então instale o pequeno app do RPM Bridge no jogo e ative-o uma vez em <b>Options → General → UI Modules</b> (ou no Content Manager). Sem ele, o app estima o limite pelo maior RPM que vê.",
+    "help.ac_install": "Instalar o app do Assetto Corsa",
+    "help.ac_installed": "Instalado. Ative o RPM Bridge nos UI Modules do jogo.",
+    "problem.assetto_corsa_not_found":
+      "Assetto Corsa não encontrado nas bibliotecas da Steam. Instale o app manualmente (veja o README).",
+    "problem.ac_app_install_failed": "Não foi possível instalar o app do Assetto Corsa: {detail}",
     "help.scs_html":
       "Esses jogos precisam de um plugin de telemetria. Feche o jogo, clique no botão para copiá-lo para todas as instalações do ETS2/ATS encontradas na Steam, depois abra o jogo e aceite a mensagem do SDK. Se mudar a porta, reinicie o jogo.",
     "help.scs_install": "Instalar o plugin",

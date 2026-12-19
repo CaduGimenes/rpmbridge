@@ -155,11 +155,26 @@ listens on every network interface for this game.
 
 ### Assetto Corsa
 
-The original Assetto Corsa (2014). Nothing to set up: while you're on track, RPM Bridge connects
-to the game's telemetry server on `127.0.0.1:9996`. The game doesn't report the rev limit, so the
-app learns it per car from the highest RPM it sees and remembers it: rev each new car to the
-limiter once, and its LEDs are right from then on. To start over, delete
-`assetto_corsa_rpm.json` next to the app's settings file.
+The original Assetto Corsa (2014). While you're on track, RPM Bridge connects to the game's
+telemetry server on `127.0.0.1:9996` by itself.
+
+That telemetry has no rev limit, so RPM Bridge comes with a small in-game app that reads it from
+the game's shared memory and writes it to a file the app reads. Close the game, open
+**How to enable telemetry in the games** and click **Install the Assetto Corsa app**, then enable
+**RPM Bridge** once in the game's **Options → General → UI Modules** (or in Content Manager).
+It works the same under Proton, since it runs inside the game.
+
+<details>
+<summary>Installing the Assetto Corsa app by hand</summary>
+
+Copy the [`packaging/assetto-corsa/rpmbridge`](packaging/assetto-corsa/rpmbridge) folder into
+`steamapps/common/assettocorsa/apps/python/`. To remove it, delete that folder.
+
+</details>
+
+Without the in-game app, RPM Bridge guesses the limit from the highest RPM it has seen with each
+car (kept in `assetto_corsa_rpm.json` next to the app's settings), which is only right after
+you've hit the limiter.
 
 Assetto Corsa Competizione and Assetto Corsa EVO aren't supported: their UDP telemetry has no
 RPM.

@@ -293,6 +293,20 @@ function bindControls() {
       button.disabled = false;
     }
   });
+  $("install-ac").addEventListener("click", async (e) => {
+    const button = e.currentTarget;
+    const result = $("install-ac-result");
+    button.disabled = true;
+    result.textContent = "";
+    try {
+      await invoke("install_ac_app");
+      result.textContent = t("help.ac_installed");
+    } catch (problem) {
+      result.textContent = describeProblem(problem);
+    } finally {
+      button.disabled = false;
+    }
+  });
   $("install-scs").addEventListener("click", async (e) => {
     const button = e.currentTarget;
     const result = $("install-scs-result");

@@ -11,6 +11,8 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
+use crate::steam;
+
 /// Game folders under `steamapps/common`.
 pub const GAME_FOLDERS: [&str; 2] = ["Euro Truck Simulator 2", "American Truck Simulator"];
 /// File names of the plugin, as bundled with the app and as installed.
@@ -24,57 +26,9 @@ pub struct Installed {
     pub path: PathBuf,
 }
 
-/// Steam folders to look for, in order.
-pub fn steam_roots() -> Vec<PathBuf> {
-    let mut roots = Vec::new();
-    if cfg!(windows) {
-        for var in ["ProgramFiles(x86)", "ProgramFiles"] {
-            if let Some(dir) = std::env::var_os(var) {
-                roots.push(PathBuf::from(dir).join("Steam"));
-            }
-        }
-    } else if let Some(home) = dirs::home_dir() {
-        roots.push(home.join(".local/share/Steam"));
-        roots.push(home.join(".steam/steam"));
-        roots.push(home.join(".var/app/com.valvesoftware.Steam/.local/share/Steam"));
-    }
-    roots
-}
-
-/// Library paths listed in `steamapps/libraryfolders.vdf`.
-pub fn parse_library_folders(vdf: &str) -> Vec<PathBuf> {
-    vdf.lines()
-        .filter_map(|line| {
-            // Lines look like: "path"		"/home/me/.local/share/Steam"
-            let mut parts = line.trim().split('"').filter(|p| !p.trim().is_empty());
-            (parts.next()? == "path").then_some(())?;
-            Some(PathBuf::from(parts.next()?.replace("\\\\", "\\")))
-        })
-        .collect()
-}
-
-/// Installed ETS2/ATS folders found in the given Steam roots, without duplicates.
+/// Installed ETS2/ATS folders found in the given Steam roots.
 pub fn find_games(roots: &[PathBuf]) -> Vec<PathBuf> {
-    let mut libraries = Vec::new();
-    for root in roots {
-        libraries.push(root.clone());
-        if let Ok(vdf) = fs::read_to_string(root.join("steamapps/libraryfolders.vdf")) {
-            libraries.extend(parse_library_folders(&vdf));
-        }
-    }
-    let mut games: Vec<PathBuf> = Vec::new();
-    for library in libraries {
-        for folder in GAME_FOLDERS {
-            let game = library.join("steamapps/common").join(folder);
-            let Ok(game) = game.canonicalize() else {
-                continue;
-            };
-            if !games.contains(&game) {
-                games.push(game);
-            }
-        }
-    }
-    games
+    steam::find_apps(roots, &GAME_FOLDERS)
 }
 
 /// Copies the plugin into every build of every game found. `bundled` holds the plugin files
@@ -120,29 +74,6 @@ mod tests {
         fs::remove_dir_all(&dir).ok();
         fs::create_dir_all(&dir).expect("create temp dir");
         dir
-    }
-
-    #[test]
-    fn parses_library_folders() {
-        let vdf = r#""libraryfolders"
-{
-	"0"
-	{
-		"path"		"/home/me/.local/share/Steam"
-		"label"		""
-	}
-	"1"
-	{
-		"path"		"D:\\SteamLibrary"
-	}
-}"#;
-        assert_eq!(
-            parse_library_folders(vdf),
-            [
-                PathBuf::from("/home/me/.local/share/Steam"),
-                PathBuf::from("D:\\SteamLibrary")
-            ]
-        );
     }
 
     #[test]

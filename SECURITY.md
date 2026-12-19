@@ -20,7 +20,9 @@ by regular users.
 
 Automobilista 2 broadcasts its telemetry, so for that game the app listens on every network
 interface (port `5606`). For Assetto Corsa the app sends small handshake packets to the game on
-`127.0.0.1:9996` and stores the rev limit it learns per car in `assetto_corsa_rpm.json`.
+`127.0.0.1:9996` and stores the rev limit it learns per car in `assetto_corsa_rpm.json`. The optional in-game
+app for Assetto Corsa only reads the game's shared memory (car name and rev limit) and writes
+them to `car.json` in its own folder.
 
 The ETS2/ATS plugin runs inside the game process. It only reads the truck's RPM, RPM limit, gear
 and speed from the game's telemetry SDK, reads the app's settings file for the port and sends a

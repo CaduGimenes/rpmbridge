@@ -15,6 +15,8 @@ use rpmbridge_core::config::Config;
 use rpmbridge_core::engine::{Engine, Status};
 use rpmbridge_core::problem::Problem;
 use rpmbridge_core::scs_plugin::{self, Installed};
+use rpmbridge_core::steam;
+use rpmbridge_core::telemetry::assetto_corsa;
 use tauri::{Emitter, Manager, RunEvent, State};
 
 /// Event name used to push engine state to the UI.
@@ -84,7 +86,7 @@ async fn install_scs_plugin(app: tauri::AppHandle) -> Result<Vec<Installed>, Pro
         .map_err(|e| Problem::ScsPluginInstallFailed(e.to_string()))?
         .join("plugins");
     tauri::async_runtime::spawn_blocking(move || {
-        let games = scs_plugin::find_games(&scs_plugin::steam_roots());
+        let games = scs_plugin::find_games(&steam::steam_roots());
         if games.is_empty() {
             return Err(Problem::TruckGameNotFound);
         }
@@ -97,6 +99,22 @@ async fn install_scs_plugin(app: tauri::AppHandle) -> Result<Vec<Installed>, Pro
     })
     .await
     .map_err(|e| Problem::ScsPluginInstallFailed(e.to_string()))?
+}
+
+/// Installs the RPM Bridge app into every Assetto Corsa install found in Steam.
+#[tauri::command]
+async fn install_ac_app() -> Result<Vec<String>, Problem> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let games = steam::find_apps(&steam::steam_roots(), &[assetto_corsa::GAME_FOLDER]);
+        if games.is_empty() {
+            return Err(Problem::AssettoCorsaNotFound);
+        }
+        assetto_corsa::install_app(&games)
+            .map(|files| files.iter().map(|f| f.display().to_string()).collect())
+            .map_err(|e| Problem::AcAppInstallFailed(e.to_string()))
+    })
+    .await
+    .map_err(|e| Problem::AcAppInstallFailed(e.to_string()))?
 }
 
 #[tauri::command]
@@ -131,6 +149,7 @@ fn main() {
             test_leds,
             install_udev_rule,
             install_scs_plugin,
+            install_ac_app,
             updates::app_info,
             updates::check_update,
             updates::install_update,
