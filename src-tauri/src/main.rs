@@ -8,6 +8,7 @@ use std::sync::{Mutex, PoisonError};
 
 use rpmbridge_core::config::Config;
 use rpmbridge_core::engine::{Engine, Status};
+use rpmbridge_core::problem::Problem;
 use tauri::{Emitter, Manager, RunEvent, State};
 
 /// Event name used to push engine state to the UI.
@@ -20,11 +21,11 @@ struct AppState {
 }
 
 impl AppState {
-    fn apply(&self, config: Config) -> Result<Config, String> {
+    fn apply(&self, config: Config) -> Result<Config, Problem> {
         let config = config.sanitized();
         config
             .save(&self.config_path)
-            .map_err(|e| format!("Não foi possível salvar a configuração: {e}"))?;
+            .map_err(|e| Problem::ConfigSaveFailed(e.to_string()))?;
         self.engine.set_config(config.clone());
         *self.config.lock().unwrap_or_else(PoisonError::into_inner) = config.clone();
         Ok(config)
@@ -42,13 +43,26 @@ fn get_config(state: State<'_, AppState>) -> Config {
 
 /// Saves and applies a new configuration, returning it after sanitization.
 #[tauri::command]
-fn set_config(state: State<'_, AppState>, config: Config) -> Result<Config, String> {
+fn set_config(state: State<'_, AppState>, config: Config) -> Result<Config, Problem> {
     state.apply(config)
 }
 
 #[tauri::command]
-fn reset_config(state: State<'_, AppState>) -> Result<Config, String> {
-    state.apply(Config::default())
+fn reset_config(state: State<'_, AppState>) -> Result<Config, Problem> {
+    // Keep the chosen language when resetting the LED and game settings.
+    let language = get_config(state.clone()).language;
+    state.apply(Config {
+        language,
+        ..Config::default()
+    })
+}
+
+/// Installs the udev rule through the system password prompt (see `rpmbridge_core::udev`).
+#[tauri::command]
+async fn install_udev_rule() -> Result<(), Problem> {
+    tauri::async_runtime::spawn_blocking(rpmbridge_core::udev::install_rule)
+        .await
+        .map_err(|e| Problem::UdevInstallFailed(e.to_string()))?
 }
 
 #[tauri::command]
@@ -77,7 +91,8 @@ fn main() {
             get_config,
             set_config,
             reset_config,
-            test_leds
+            test_leds,
+            install_udev_rule
         ])
         .build(tauri::generate_context!())
         .expect("failed to build the Tauri application");

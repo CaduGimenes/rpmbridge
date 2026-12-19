@@ -1,5 +1,6 @@
 # Rust / Cargo
 /target/
+/target-*/
 **/target/
 
 # Tauri (generated at build time)

@@ -3,5 +3,5 @@
 #
 # Install:
 #   sudo install -m644 99-rpmbridge-leds.rules /etc/udev/rules.d/
-#   sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=leds
+#   sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=leds --action=add
 ACTION=="add", SUBSYSTEM=="leds", KERNEL=="*::RPM[1-5]", RUN+="/usr/bin/chmod 0666 /sys%p/brightness"

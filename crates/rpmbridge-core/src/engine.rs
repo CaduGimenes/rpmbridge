@@ -15,6 +15,7 @@ use serde::Serialize;
 
 use crate::config::Config;
 use crate::leds::{led_mask, LedSink, SysfsLeds, ALL_ON};
+use crate::problem::Problem;
 use crate::telemetry::{Game, Sample};
 
 const TICK: Duration = Duration::from_millis(16);
@@ -42,7 +43,7 @@ pub struct Status {
     /// Wheel that was found.
     pub device: Option<String>,
     /// Why the LEDs aren't being driven.
-    pub device_error: Option<String>,
+    pub device_error: Option<Problem>,
     pub listeners: Vec<ListenerStatus>,
     pub testing: bool,
 }
@@ -54,7 +55,7 @@ pub struct ListenerStatus {
     pub enabled: bool,
     /// Address being listened on, e.g. `127.0.0.1:5300`.
     pub address: Option<String>,
-    pub error: Option<String>,
+    pub error: Option<Problem>,
     /// Received packets within the last second.
     pub receiving: bool,
 }
@@ -176,7 +177,7 @@ struct Slot {
     /// Address requested by the configuration (`None` = disabled).
     wanted: Option<String>,
     listener: Option<Listener>,
-    error: Option<String>,
+    error: Option<Problem>,
     last_bind_attempt: Option<Instant>,
     last_sample: Option<(Sample, Instant)>,
 }
@@ -188,7 +189,7 @@ struct Worker {
     samples_rx: Receiver<Sample>,
     sinks: SinkFactory,
     sink: Option<Box<dyn LedSink>>,
-    device_error: Option<String>,
+    device_error: Option<Problem>,
     last_discover: Option<Instant>,
     on_status: Box<dyn FnMut(&Status) + Send>,
     last_status: Option<(Status, Instant)>,
@@ -285,7 +286,7 @@ impl Worker {
                     slot.listener = Some(listener);
                     slot.error = None;
                 }
-                Err(e) => slot.error = Some(describe_bind_error(&e)),
+                Err(e) => slot.error = Some(Problem::from_bind_error(&e)),
             }
         }
     }
@@ -343,19 +344,14 @@ impl Worker {
                     self.sink = Some(sink);
                     self.device_error = None;
                 }
-                Ok(None) => {
-                    self.device_error = Some(
-                        "Nenhum volante com LEDs de RPM encontrado (o G29 está no modo PS4?)"
-                            .into(),
-                    );
-                }
-                Err(e) => self.device_error = Some(describe_led_error(&e)),
+                Ok(None) => self.device_error = Some(Problem::WheelNotFound),
+                Err(e) => self.device_error = Some(Problem::from_led_error(&e)),
             }
         }
 
         if let Some(sink) = &mut self.sink {
             if let Err(e) = sink.set(mask) {
-                self.device_error = Some(describe_led_error(&e));
+                self.device_error = Some(Problem::from_led_error(&e));
                 self.sink = None;
             }
         }
@@ -421,24 +417,6 @@ fn test_pattern(elapsed: Duration) -> u8 {
         6..=10 => ((1u16 << (10 - step)) - 1) as u8,
         _ if step % 2 == 1 => ALL_ON,
         _ => 0,
-    }
-}
-
-fn describe_bind_error(e: &io::Error) -> String {
-    match e.kind() {
-        io::ErrorKind::AddrInUse => "Porta já está em uso por outro programa".into(),
-        io::ErrorKind::PermissionDenied => "Sem permissão para usar esta porta".into(),
-        _ => format!("Não foi possível escutar: {e}"),
-    }
-}
-
-fn describe_led_error(e: &io::Error) -> String {
-    match e.kind() {
-        io::ErrorKind::PermissionDenied => {
-            "Sem permissão para controlar os LEDs: instale a regra udev (veja o README)".into()
-        }
-        io::ErrorKind::NotFound => "O volante foi desconectado".into(),
-        _ => format!("Erro ao acessar os LEDs: {e}"),
     }
 }
 
@@ -541,8 +519,7 @@ mod tests {
 
         assert!(wait_for(|| {
             statuses.lock().expect("lock").iter().any(|s| {
-                s.listeners[0].error.as_deref() == Some("Porta já está em uso por outro programa")
-                    && s.device_error.is_some()
+                s.listeners[0].error == Some(Problem::PortInUse) && s.device_error.is_some()
             })
         }));
         engine.shutdown();

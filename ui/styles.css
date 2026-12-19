@@ -95,7 +95,6 @@ main {
   border-radius: 999px;
   border: 1px solid var(--line);
   color: var(--muted);
-  max-width: 60%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -201,6 +200,10 @@ main {
 }
 
 .error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin: 14px 0 0;
   padding: 10px 12px;
   border-radius: 10px;
@@ -405,4 +408,36 @@ button:hover {
   height: 1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+select {
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 6px;
+}
+
+.error[hidden] {
+  display: none;
+}
+
+.error button {
+  flex: none;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
 }

@@ -7,70 +7,87 @@
 
 # RPM Bridge
 
-Shift lights de verdade no Linux: acende os **LEDs de RPM do Logitech G29** usando a
-telemetria de **Forza Horizon 5** e **DiRT Rally 2.0**, com interface gráfica nativa
-(Rust + [Tauri 2](https://tauri.app)).
+Real shift lights on Linux: lights up the **Logitech G29 rev LEDs** from **Forza Horizon 5** and
+**DiRT Rally 2.0** telemetry, with a native desktop app (Rust + [Tauri 2](https://tauri.app)).
+The UI is available in English and Brazilian Portuguese.
 
-> **Status:** em desenvolvimento. Ainda sem versão publicada.
+> **Status:** early development, no release yet.
 
-## Como funciona
+## How it works
 
 ```
-Jogo (Proton) ──UDP──▶ RPM Bridge ──sysfs──▶ /sys/class/leds/*::RPM1..5 ──▶ G29
+Game (Proton) ──UDP──▶ RPM Bridge ──sysfs──▶ /sys/class/leds/*::RPM1..5 ──▶ G29
 ```
 
-- Os jogos enviam telemetria por UDP (RPM atual e máximo, marcha, velocidade).
-- O RPM Bridge escuta os dois jogos ao mesmo tempo e segue o que estiver enviando dados.
-- Os LEDs são controlados pelo driver do kernel (`hid-lg4ff`), sem precisar de root
-  depois de instalar a regra udev.
+- The games send telemetry over UDP (current and max RPM, gear, speed).
+- RPM Bridge listens to both games at once and follows whichever is sending data.
+- The LEDs are driven through the kernel driver (`hid-lg4ff`), without root once the udev rule
+  is installed.
 
-## Requisitos
+## Requirements
 
-- Linux com o driver `hid-lg4ff` (padrão nos kernels das principais distros, inclusive CachyOS)
-- Volante Logitech G29 no modo **PS4** (chave na base)
-- WebKitGTK 4.1 (`webkit2gtk-4.1` no Arch/CachyOS)
+- Linux with the `hid-lg4ff` driver (shipped by default in mainstream kernels, CachyOS included)
+- Logitech G29 in **PS4** mode (switch on the base)
+- WebKitGTK 4.1 (`webkit2gtk-4.1` on Arch/CachyOS)
 
-Para conferir se o kernel expôs os LEDs:
+To check that the kernel exposed the LEDs:
 
 ```sh
 ls /sys/class/leds | grep RPM
 ```
 
-## Instalação
+## Install
 
-1. Baixe o `.tar.gz` da [última release](https://github.com/CaduGimenes/rpmbridge/releases) e extraia.
-2. Instale a regra udev (uma vez só) e reconecte o volante:
+1. Download `rpmbridge-<version>-x86_64.AppImage` from the
+   [latest release](https://github.com/CaduGimenes/rpmbridge/releases).
+2. Make it executable and run it:
 
    ```sh
-   sudo install -m644 99-rpmbridge-leds.rules /etc/udev/rules.d/
-   sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=leds
+   chmod +x rpmbridge-*-x86_64.AppImage
+   ./rpmbridge-*-x86_64.AppImage
    ```
 
-3. Rode `./rpmbridge`.
+   On Arch/CachyOS, AppImages need `fuse2` (`sudo pacman -S fuse2`).
 
-## Configurando os jogos
+3. The first time, the app will say it has no permission to control the LEDs. Click
+   **Fix permissions** and enter your password: it installs a udev rule that lets regular
+   users drive the wheel's RPM LEDs (and nothing else). This is only needed once.
+
+<details>
+<summary>Installing the udev rule by hand</summary>
+
+The rule is also attached to each release (`99-rpmbridge-leds.rules`):
+
+```sh
+sudo install -m644 99-rpmbridge-leds.rules /etc/udev/rules.d/
+sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=leds --action=add
+```
+
+</details>
+
+## Game setup
 
 ### Forza Horizon 5
 
-No jogo: **Configurações → HUD e jogabilidade → Data Out**
+In the game: **Settings → HUD and Gameplay → Data Out**
 
-| Opção               | Valor                               |
-| ------------------- | ----------------------------------- |
-| Data Out            | Ativado                             |
-| Data Out IP Address | `127.0.0.1`                         |
-| Data Out IP Port    | `5300` (o mesmo configurado no app) |
+| Option              | Value                           |
+| ------------------- | ------------------------------- |
+| Data Out            | On                              |
+| Data Out IP Address | `127.0.0.1`                     |
+| Data Out IP Port    | `5300` (same as set in the app) |
 
 ### DiRT Rally 2.0
 
-Edite `hardware_settings_config.xml`, em
-`~/.local/share/Steam/steamapps/compatdata/690790/pfx/drive_c/users/steamuser/Documents/My Games/DiRT Rally 2.0/hardwaresettings/`,
-e ajuste a linha `udp`:
+Edit `hardware_settings_config.xml` in
+`~/.local/share/Steam/steamapps/compatdata/690790/pfx/drive_c/users/steamuser/Documents/My Games/DiRT Rally 2.0/hardwaresettings/`
+and set the `udp` line:
 
 ```xml
 <udp enabled="true" extradata="3" ip="127.0.0.1" port="20777" delay="1" />
 ```
 
-## Compilando
+## Building
 
 ```sh
 # Arch / CachyOS
@@ -80,12 +97,12 @@ rustup default stable
 cargo run --release
 ```
 
-## Contribuindo
+## Contributing
 
-Veja [CONTRIBUTING.md](CONTRIBUTING.md). Os commits seguem
-[Conventional Commits](https://www.conventionalcommits.org/), e as versões são geradas pelo
+See [CONTRIBUTING.md](CONTRIBUTING.md). Commits follow
+[Conventional Commits](https://www.conventionalcommits.org/) and versions are cut by
 [release-plz](https://release-plz.dev).
 
-## Licença
+## License
 
 [MIT](LICENSE)

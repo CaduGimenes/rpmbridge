@@ -1,13 +1,18 @@
-# RPM Bridge — instruções para o Claude
+# RPM Bridge — notes for Claude
 
-Veja README.md (uso) e CONTRIBUTING.md (estrutura, commits, release).
+See README.md (usage) and CONTRIBUTING.md (layout, language, commits, releases).
 
-- Comentários de código e mensagens de commit **em inglês**, no formato Conventional Commits.
-  Textos da interface ficam em português.
-- **Nunca** adicionar `Co-Authored-By` do Claude nem rodapé "Generated with Claude Code" em
-  commits ou PRs.
-- Versão e CHANGELOG são do release-plz: não editar `version` no Cargo.toml à mão.
-- Lógica nova vai no `rpmbridge-core` com testes; `src-tauri` só faz a ponte com a interface.
-- O app roda no PC de jogo (CachyOS). No servidor de desenvolvimento, compilar via Docker
-  (imagem local `rpmbridge-build`, Arch + Rust + WebKitGTK):
+- Everything is written in English first: code, comments, commits, PRs, docs and UI strings.
+  UI strings go through `ui/i18n.js` with both `en` and `pt-BR`; Rust sends `Problem` codes,
+  never user-facing text.
+- PRs: short and plain, like a person wrote them.
+- **Never** add a Claude `Co-Authored-By` trailer or a "Generated with Claude Code" footer to
+  commits or PRs.
+- Version and CHANGELOG belong to release-plz: don't edit `version` in Cargo.toml by hand.
+- `main` is protected: every change goes through a squash-merged PR with passing checks.
+- The AppImage is built only by the release workflow, after a release is cut. Don't build it
+  on PRs or locally.
+- New logic goes in `rpmbridge-core` with tests; `src-tauri` only bridges to the UI.
+- The app runs on the gaming PC (CachyOS). On the dev server, build through Docker (local image
+  `rpmbridge-build`: Arch + Rust + WebKitGTK):
   `docker run --rm -u "$(id -u):$(id -g)" -e CARGO_HOME=/cargo -v rpmbridge-cargo:/cargo -v "$PWD":/src -w /src rpmbridge-build cargo test --workspace`

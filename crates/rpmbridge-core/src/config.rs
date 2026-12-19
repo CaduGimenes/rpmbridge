@@ -12,6 +12,10 @@ use crate::telemetry::Game;
 pub const LOCALHOST: &str = "127.0.0.1";
 /// Address used to accept telemetry from other devices on the network (Xbox, another PC).
 pub const ANY_ADDRESS: &str = "0.0.0.0";
+/// Follow the system language.
+pub const AUTO_LANGUAGE: &str = "auto";
+/// Languages the UI ships with.
+pub const LANGUAGES: [&str; 2] = ["en", "pt-BR"];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -21,6 +25,8 @@ pub struct Config {
     /// Accept packets from the local network, not only from `127.0.0.1`.
     pub accept_from_network: bool,
     pub leds: LedConfig,
+    /// UI language: `"auto"` follows the system, otherwise one of [`LANGUAGES`].
+    pub language: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -54,6 +60,7 @@ impl Default for Config {
             },
             accept_from_network: false,
             leds: LedConfig::default(),
+            language: AUTO_LANGUAGE.into(),
         }
     }
 }
@@ -124,6 +131,10 @@ impl Config {
             self.dirt_rally2.port = defaults.dirt_rally2.port;
         }
 
+        if !LANGUAGES.contains(&self.language.as_str()) {
+            self.language = AUTO_LANGUAGE.into();
+        }
+
         let leds = &mut self.leds;
         for t in &mut leds.thresholds {
             *t = if t.is_finite() {
@@ -157,7 +168,9 @@ mod tests {
         c.leds.thresholds = [0.9, 0.5, 2.0, f32::NAN, -1.0];
         c.leds.flash_hz = 100.0;
         c.forza.port = 0;
+        c.language = "klingon".into();
         let c = c.sanitized();
+        assert_eq!(c.language, AUTO_LANGUAGE);
         assert_eq!(c.leds.thresholds, [0.0, 0.5, 0.9, 1.0, 1.0]);
         assert!((c.leds.flash_hz - 30.0).abs() < f32::EPSILON);
         assert_eq!(c.forza.port, 5300);
