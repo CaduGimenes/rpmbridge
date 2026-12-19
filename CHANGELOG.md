@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0](https://github.com/CaduGimenes/rpmbridge/compare/v0.5.0...v0.6.0) - 2026-12-19
+
+### Added
+
+- tell when Assetto Corsa has no rev limit ([#23](https://github.com/CaduGimenes/rpmbridge/pull/23))
+
+### Fixed
+
+- harden plugin installs, updates and the release build ([#24](https://github.com/CaduGimenes/rpmbridge/pull/24))
+- don't guess the Assetto Corsa rev limit ([#21](https://github.com/CaduGimenes/rpmbridge/pull/21))
+
+### Other
+
+- update the app descriptions for all supported games ([#26](https://github.com/CaduGimenes/rpmbridge/pull/26))
+- raise the minimum Rust version and audit dependencies ([#25](https://github.com/CaduGimenes/rpmbridge/pull/25))
+
 ## [0.5.0](https://github.com/CaduGimenes/rpmbridge/compare/v0.4.0...v0.5.0) - 2026-12-19
 
 ### Added
