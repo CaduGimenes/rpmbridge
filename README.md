@@ -12,7 +12,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 Real shift lights on Linux and Windows: lights up the **Logitech G29 rev LEDs** from
-**Forza Horizon 5** and **DiRT Rally 2.0** telemetry, with a native desktop app
+**Forza Horizon 5**, **DiRT Rally 2.0**, **Euro Truck Simulator 2** and
+**American Truck Simulator** telemetry, with a native desktop app
 (Rust + [Tauri 2](https://tauri.app)).
 The UI is available in English and Brazilian Portuguese.
 
@@ -27,7 +28,8 @@ Game ──UDP──▶ RPM Bridge ──▶ G29 LEDs
                              Windows: HID report, the same command the Linux driver sends
 ```
 
-- The games send telemetry over UDP (current and max RPM, gear, speed).
+- The games send telemetry over UDP (current and max RPM, gear, speed). ETS2 and ATS have no UDP
+  telemetry, so RPM Bridge ships a small plugin that runs inside the game and sends it.
 - RPM Bridge listens to both games at once and follows whichever is sending data.
 - On Linux the LEDs are driven through the kernel driver (`hid-lg4ff`), without root once the
   udev rule is installed. On Windows the app talks to the wheel over HID directly.
@@ -144,6 +146,28 @@ on Windows, in `Documents\My Games\DiRT Rally 2.0\hardwaresettings\`. Set the `u
 ```xml
 <udp enabled="true" extradata="3" ip="127.0.0.1" port="20777" delay="1" />
 ```
+
+### Euro Truck Simulator 2 / American Truck Simulator
+
+Close the game, open **How to enable telemetry in the games** in the app and click
+**Install the plugin**. It copies the plugin into every ETS2/ATS install it finds in your Steam
+libraries: the native Linux build, the Windows build, or the Windows build running through
+Proton. Start the game and accept the message about SDK features; it shows up on every start
+while a telemetry plugin is installed.
+
+<details>
+<summary>Installing the plugin by hand</summary>
+
+Download `rpmbridge-scs-plugin-<version>.zip` from the release and extract it into the game's
+`bin` folder (for example `steamapps/common/Euro Truck Simulator 2/bin`). It contains
+`linux_x64/plugins/rpmbridge_scs.so` and `win_x64/plugins/rpmbridge_scs.dll`; only the one for
+the build you run is used. To remove it, delete that file.
+
+</details>
+
+The plugin reads the port from the app's settings when the game starts, so restart the game after
+changing it. Under Proton it can't see the Linux settings and always uses the default port,
+`20900`.
 
 ## Building from source
 

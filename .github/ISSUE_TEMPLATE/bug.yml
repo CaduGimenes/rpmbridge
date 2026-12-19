@@ -20,7 +20,8 @@ body:
     id: game
     attributes:
       label: Game
-      options: [Forza Horizon 5, DiRT Rally 2.0, Other]
+      options:
+        [Forza Horizon 5, DiRT Rally 2.0, Euro Truck Simulator 2, American Truck Simulator, Other]
     validations:
       required: true
   - type: input

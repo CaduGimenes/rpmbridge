@@ -2724,6 +2724,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "rpmbridge-scs"
+version = "0.3.0"
+dependencies = [
+ "rpmbridge-core",
+]
+
+[[package]]
 name = "rustc-hash"
 version = "2.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"

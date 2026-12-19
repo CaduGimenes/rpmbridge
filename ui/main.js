@@ -8,8 +8,16 @@ const { listen } = window.__TAURI__.event;
 const $ = (id) => document.getElementById(id);
 
 // Status reports games by enum name; the config stores them under these keys.
-const CONFIG_KEY = { forza_horizon5: "forza", dirt_rally2: "dirt_rally2" };
-const GAME_LABELS = { forza_horizon5: "Forza Horizon 5", dirt_rally2: "DiRT Rally 2.0" };
+const CONFIG_KEY = {
+  forza_horizon5: "forza",
+  dirt_rally2: "dirt_rally2",
+  truck_simulator: "truck_simulator",
+};
+const GAME_LABELS = {
+  forza_horizon5: "Forza Horizon 5",
+  dirt_rally2: "DiRT Rally 2.0",
+  truck_simulator: "ETS2 / ATS",
+};
 const LED_COLORS = ["green", "green", "amber", "amber", "red"];
 
 let config = null;
@@ -277,6 +285,21 @@ function bindControls() {
       showMessage(t("leds.permissions_fixed"));
     } catch (problem) {
       showMessage(describeProblem(problem));
+    } finally {
+      button.disabled = false;
+    }
+  });
+  $("install-scs").addEventListener("click", async (e) => {
+    const button = e.currentTarget;
+    const result = $("install-scs-result");
+    button.disabled = true;
+    result.textContent = "";
+    try {
+      const installed = await invoke("install_scs_plugin");
+      const games = [...new Set(installed.map((i) => i.game))].join(", ");
+      result.textContent = t("help.scs_installed", { games });
+    } catch (problem) {
+      result.textContent = describeProblem(problem);
     } finally {
       button.disabled = false;
     }

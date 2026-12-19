@@ -7,5 +7,6 @@ pub mod config;
 pub mod engine;
 pub mod leds;
 pub mod problem;
+pub mod scs_plugin;
 pub mod telemetry;
 pub mod udev;

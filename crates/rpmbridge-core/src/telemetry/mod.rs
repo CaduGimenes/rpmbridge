@@ -2,6 +2,7 @@
 
 pub mod dirt_rally2;
 pub mod forza;
+pub mod scs;
 
 use serde::Serialize;
 
@@ -11,15 +12,18 @@ use serde::Serialize;
 pub enum Game {
     ForzaHorizon5,
     DirtRally2,
+    /// Euro Truck Simulator 2 and American Truck Simulator, through the `rpmbridge-scs` plugin.
+    TruckSimulator,
 }
 
 impl Game {
-    pub const ALL: [Self; 2] = [Self::ForzaHorizon5, Self::DirtRally2];
+    pub const ALL: [Self; 3] = [Self::ForzaHorizon5, Self::DirtRally2, Self::TruckSimulator];
 
     pub fn label(self) -> &'static str {
         match self {
             Self::ForzaHorizon5 => "Forza Horizon 5",
             Self::DirtRally2 => "DiRT Rally 2.0",
+            Self::TruckSimulator => "Euro Truck Simulator 2 / American Truck Simulator",
         }
     }
 
@@ -28,6 +32,7 @@ impl Game {
         match self {
             Self::ForzaHorizon5 => forza::parse(packet),
             Self::DirtRally2 => dirt_rally2::parse(packet),
+            Self::TruckSimulator => scs::parse(packet),
         }
     }
 }
