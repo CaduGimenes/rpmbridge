@@ -66,8 +66,10 @@ fn request(operation: i32) -> [u8; 12] {
 pub fn car_name(response: &[u8]) -> Option<String> {
     let name = if response.len() >= RESPONSE_UTF16_LEN {
         let units: Vec<u16> = response[..100]
-            .chunks_exact(2)
-            .map(|c| u16::from_le_bytes([c[0], c[1]]))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|&c| u16::from_le_bytes(c))
             .take_while(|&u| u != 0)
             .collect();
         String::from_utf16_lossy(&units)
