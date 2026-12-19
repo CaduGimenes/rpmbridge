@@ -32,8 +32,10 @@ pub const APP_SOURCE: &str =
 const APP_DIR: &str = "apps/python/rpmbridge";
 const APP_FILE: &str = "rpmbridge.py";
 const CAR_FILE: &str = "car.json";
-/// How often to look at the app's file while driving.
+/// How often to look at the app's file while driving, once it has this car's max RPM.
 const CAR_FILE_INTERVAL: Duration = Duration::from_secs(2);
+/// How often to look while it doesn't (the in-game app writes it every second).
+const CAR_FILE_SEARCH_INTERVAL: Duration = Duration::from_millis(500);
 
 pub const CAR_INFO_LEN: usize = 328;
 /// Handshake responses: the car and track names are UTF-16 (408 bytes); older docs show
@@ -186,7 +188,12 @@ impl super::Session for Session {
                 return None;
             };
             *last_data = now;
-            if app_checked.is_none_or(|t| now.duration_since(t) >= CAR_FILE_INTERVAL) {
+            let interval = if app_max.is_some() {
+                CAR_FILE_INTERVAL
+            } else {
+                CAR_FILE_SEARCH_INTERVAL
+            };
+            if app_checked.is_none_or(|t| now.duration_since(t) >= interval) {
                 *app_checked = Some(now);
                 *app_max = app_max_rpm(&self.car_files, car);
             }
@@ -335,6 +342,24 @@ mod tests {
             .packet(&car_info_packet(3000.0, 2, 40.0), &app, now)
             .expect("sample");
         assert!((s.max_rpm - 7500.0).abs() < f32::EPSILON);
+
+        // The app writes the file a moment after the car loads: picked up within half a second.
+        fs::write(&files[0], r#"{"car": "late_car", "max_rpm": 6000}"#).expect("write");
+        session.packet(&response("late_car"), &app, now);
+        fs::write(&files[0], "").expect("write");
+        let s = session
+            .packet(&car_info_packet(3000.0, 2, 40.0), &app, now)
+            .expect("sample");
+        assert!(s.max_rpm.abs() < f32::EPSILON);
+        fs::write(&files[0], r#"{"car": "late_car", "max_rpm": 6000}"#).expect("write");
+        let s = session
+            .packet(
+                &car_info_packet(3000.0, 2, 40.0),
+                &app,
+                now + CAR_FILE_SEARCH_INTERVAL,
+            )
+            .expect("sample");
+        assert!((s.max_rpm - 6000.0).abs() < f32::EPSILON);
 
         // Another car: the file doesn't match, so the max RPM is unknown and the LEDs stay off.
         session.packet(&response("other_car"), &app, now);
