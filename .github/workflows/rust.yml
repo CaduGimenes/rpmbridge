@@ -3,7 +3,7 @@ name: Rust
 on:
   push:
     branches: [main]
-    paths: &rust-paths
+    paths:
       - "Cargo.toml"
       - "Cargo.lock"
       - "rustfmt.toml"
@@ -12,8 +12,8 @@ on:
       - "src-tauri/**"
       - "ui/**"
       - ".github/workflows/rust.yml"
+  # No path filter on PRs: this check is required to merge.
   pull_request:
-    paths: *rust-paths
   workflow_dispatch:
 
 concurrency:
