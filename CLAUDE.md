@@ -10,8 +10,10 @@ See README.md (usage) and CONTRIBUTING.md (layout, language, commits, releases).
   commits or PRs.
 - Version and CHANGELOG belong to release-plz: don't edit `version` in Cargo.toml by hand.
 - `main` is protected: every change goes through a squash-merged PR with passing checks.
-- The AppImage is built only by the release workflow, after a release is cut. Don't build it
-  on PRs or locally.
+- Release files (AppImage, tarball, SHA256SUMS, attestations) are built only by the
+  `Release assets` workflow, after a release is cut, and it publishes the draft release.
+  Don't build them on PRs or locally.
+- Actions are pinned by commit SHA with the version in a comment; Dependabot keeps them updated.
 - New logic goes in `rpmbridge-core` with tests; `src-tauri` only bridges to the UI.
 - The app runs on the gaming PC (CachyOS). On the dev server, build through Docker (local image
   `rpmbridge-build`: Arch + Rust + WebKitGTK):

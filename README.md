@@ -39,7 +39,8 @@ ls /sys/class/leds | grep RPM
 ## Install
 
 1. Download `rpmbridge-<version>-x86_64.AppImage` from the
-   [latest release](https://github.com/CaduGimenes/rpmbridge/releases).
+   [latest release](https://github.com/CaduGimenes/rpmbridge/releases) (see
+   [Verifying downloads](#verifying-downloads)).
 2. Make it executable and run it:
 
    ```sh
@@ -54,6 +55,15 @@ ls /sys/class/leds | grep RPM
    users drive the wheel's RPM LEDs (and nothing else). This is only needed once.
 
 <details>
+<summary>Using the tarball instead of the AppImage</summary>
+
+`rpmbridge-<version>-x86_64-unknown-linux-gnu.tar.gz` has just the binary (a few MB) and the udev rule. It
+uses the system WebKitGTK, so install `webkit2gtk-4.1` first (`libwebkit2gtk-4.1-0` on
+Debian/Ubuntu), then extract it and run `./rpmbridge`.
+
+</details>
+
+<details>
 <summary>Installing the udev rule by hand</summary>
 
 The rule is also attached to each release (`99-rpmbridge-leds.rules`):
@@ -64,6 +74,19 @@ sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=leds --a
 ```
 
 </details>
+
+## Verifying downloads
+
+Every release has a `SHA256SUMS` file, and every file is attested by the GitHub Actions run that
+built it. To check a download, put it next to `SHA256SUMS` and run:
+
+```sh
+sha256sum -c SHA256SUMS --ignore-missing
+gh attestation verify rpmbridge-*-x86_64.AppImage --repo CaduGimenes/rpmbridge
+```
+
+The second command (needs the [GitHub CLI](https://cli.github.com)) proves the file was built
+from this repository by its release workflow, not uploaded by hand.
 
 ## Game setup
 
