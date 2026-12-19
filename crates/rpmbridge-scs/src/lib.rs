@@ -10,6 +10,7 @@ mod sdk;
 
 use std::ffi::{c_char, c_void, CStr, CString};
 use std::net::UdpSocket;
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -58,6 +59,12 @@ fn with_truck(f: impl FnOnce(&mut TruckState)) {
     }
 }
 
+/// Runs `f`, returning `fallback` if it panics: a panic must not unwind into the game, which
+/// would abort it.
+fn guarded<R>(fallback: R, f: impl FnOnce() -> R) -> R {
+    catch_unwind(AssertUnwindSafe(f)).unwrap_or(fallback)
+}
+
 fn log(log: Log, kind: i32, message: &str) {
     if let Ok(message) = CString::new(format!("[rpmbridge] {message}")) {
         // SAFETY: `log` comes from the game and takes a NUL-terminated string valid for the call.
@@ -83,6 +90,16 @@ pub unsafe extern "C" fn scs_telemetry_init(
     version: u32,
     params: *const TelemetryInitParams,
 ) -> ScsResult {
+    // SAFETY: the caller's guarantees are passed on unchanged.
+    guarded(sdk::RESULT_GENERIC_ERROR, || unsafe {
+        init(version, params)
+    })
+}
+
+/// # Safety
+///
+/// As for [`scs_telemetry_init`].
+unsafe fn init(version: u32, params: *const TelemetryInitParams) -> ScsResult {
     if version != sdk::TELEMETRY_VERSION_1_00 && version != sdk::TELEMETRY_VERSION_1_01 {
         return sdk::RESULT_UNSUPPORTED;
     }
@@ -174,13 +191,23 @@ fn start(game: ScsGame, port: u16, params: &TelemetryInitParams) -> ScsResult {
 /// Called by the game when it unloads the plugin. Turns the LEDs off.
 #[no_mangle]
 pub extern "C" fn scs_telemetry_shutdown() {
-    if let Some(mut p) = plugin().take() {
-        p.truck.driving = false;
-        p.send(Instant::now());
-    }
+    guarded((), || {
+        if let Some(mut p) = plugin().take() {
+            p.truck.driving = false;
+            p.send(Instant::now());
+        }
+    });
 }
 
 unsafe extern "C" fn on_event(event: u32, info: *const c_void, _context: Context) {
+    // SAFETY: the game's guarantees for `info` are passed on unchanged.
+    guarded((), || unsafe { handle_event(event, info) });
+}
+
+/// # Safety
+///
+/// For configuration events, `info` must point to a configuration valid for the call.
+unsafe fn handle_event(event: u32, info: *const c_void) {
     match event {
         sdk::EVENT_FRAME_END => {
             if let Some(p) = plugin().as_mut() {
@@ -235,24 +262,30 @@ unsafe fn truck_rpm_limit(config: &Configuration) -> Option<f32> {
 }
 
 unsafe extern "C" fn on_rpm(_: *const c_char, _: u32, value: *const Value, _: Context) {
-    // SAFETY: the value is valid during the callback (null only with the no_value flag).
-    if let Some(rpm) = unsafe { value.as_ref() }.and_then(Value::float) {
-        with_truck(|t| t.rpm = rpm);
-    }
+    guarded((), || {
+        // SAFETY: the value is valid during the callback (null only with the no_value flag).
+        if let Some(rpm) = unsafe { value.as_ref() }.and_then(Value::float) {
+            with_truck(|t| t.rpm = rpm);
+        }
+    });
 }
 
 unsafe extern "C" fn on_speed(_: *const c_char, _: u32, value: *const Value, _: Context) {
-    // SAFETY: as in `on_rpm`.
-    if let Some(speed) = unsafe { value.as_ref() }.and_then(Value::float) {
-        with_truck(|t| t.speed_ms = speed);
-    }
+    guarded((), || {
+        // SAFETY: as in `on_rpm`.
+        if let Some(speed) = unsafe { value.as_ref() }.and_then(Value::float) {
+            with_truck(|t| t.speed_ms = speed);
+        }
+    });
 }
 
 unsafe extern "C" fn on_gear(_: *const c_char, _: u32, value: *const Value, _: Context) {
-    // SAFETY: as in `on_rpm`.
-    if let Some(gear) = unsafe { value.as_ref() }.and_then(Value::s32) {
-        with_truck(|t| t.gear = gear);
-    }
+    guarded((), || {
+        // SAFETY: as in `on_rpm`.
+        if let Some(gear) = unsafe { value.as_ref() }.and_then(Value::s32) {
+            with_truck(|t| t.gear = gear);
+        }
+    });
 }
 
 #[cfg(test)]
@@ -262,6 +295,15 @@ mod tests {
     use sdk::{EventCallback, NamedValue, SdkInitParams};
 
     static CHANNELS: Mutex<Vec<(String, ChannelCallback)>> = Mutex::new(Vec::new());
+
+    #[test]
+    fn a_panic_returns_the_fallback() {
+        assert_eq!(
+            guarded(sdk::RESULT_GENERIC_ERROR, || panic!("boom")),
+            sdk::RESULT_GENERIC_ERROR
+        );
+        assert_eq!(guarded(0, || 7), 7);
+    }
 
     unsafe extern "C" fn fake_log(_: i32, _: *const c_char) {}
     unsafe extern "C" fn fake_register_event(_: u32, _: EventCallback, _: Context) -> ScsResult {

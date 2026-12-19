@@ -2,7 +2,7 @@
   "name": "rpmbridge",
   "version": "0.0.0-development",
   "private": true,
-  "description": "Lint tooling for RPM Bridge (the app itself is Rust/Tauri).",
+  "description": "Dev tooling for RPM Bridge: linters and the Tauri CLI (the app itself is Rust).",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -17,6 +17,7 @@
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
+    "@tauri-apps/cli": "2.13.1",
     "husky": "^9.1.7",
     "prettier": "^3"
   }

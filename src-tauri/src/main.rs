@@ -90,8 +90,13 @@ async fn install_scs_plugin(app: tauri::AppHandle) -> Result<Vec<Installed>, Pro
         if games.is_empty() {
             return Err(Problem::TruckGameNotFound);
         }
-        let installed = scs_plugin::install(&bundled, &games)
-            .map_err(|e| Problem::ScsPluginInstallFailed(e.to_string()))?;
+        let installed = scs_plugin::install(&bundled, &games).map_err(|e| {
+            if e.kind() == std::io::ErrorKind::ResourceBusy {
+                Problem::ScsPluginInUse
+            } else {
+                Problem::ScsPluginInstallFailed(e.to_string())
+            }
+        })?;
         if installed.is_empty() {
             return Err(Problem::TruckGameNotFound);
         }
