@@ -6,4 +6,5 @@
 pub mod config;
 pub mod engine;
 pub mod leds;
+pub mod problem;
 pub mod telemetry;

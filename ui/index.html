@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -13,36 +13,40 @@
         <img class="brand-mark" src="icon.svg" alt="" />
         <h1>RPM Bridge</h1>
       </div>
-      <span id="device" class="chip">Procurando volante…</span>
+      <div class="topbar-right">
+        <select id="language" data-i18n-aria-label="language.label"></select>
+        <span id="device" class="chip" data-i18n="device.searching">Looking for the wheel…</span>
+      </div>
     </header>
 
     <main>
       <section class="card dash" aria-live="polite">
         <div class="dash-head">
-          <span id="game" class="muted">Aguardando telemetria…</span>
-          <span id="testing" class="chip chip-warn" hidden>Teste dos LEDs</span>
+          <span id="game" class="muted" data-i18n="dash.waiting">Waiting for telemetry…</span>
+          <span id="testing" class="chip chip-warn" data-i18n="dash.testing" hidden>LED test</span>
         </div>
         <div class="dash-main">
           <div class="gear" id="gear">–</div>
           <div class="readouts">
             <div><span id="rpm" class="big">0</span> <span class="unit">RPM</span></div>
             <div class="muted">
-              <span id="speed">0</span> km/h · máx. <span id="max-rpm">0</span>
+              <span id="speed">0</span> km/h · <span data-i18n="dash.max">max</span>
+              <span id="max-rpm">0</span>
             </div>
           </div>
         </div>
         <div
           class="rpm-bar"
           role="meter"
-          aria-label="Rotação"
           aria-valuemin="0"
           aria-valuemax="100"
           id="rpm-meter"
+          data-i18n-aria-label="dash.rpm"
         >
           <div class="rpm-fill" id="rpm-fill"></div>
           <div class="rpm-marks" id="rpm-marks"></div>
         </div>
-        <div class="leds" id="leds" aria-label="LEDs do volante">
+        <div class="leds" id="leds" data-i18n-aria-label="dash.leds">
           <span class="led green"></span>
           <span class="led green"></span>
           <span class="led amber"></span>
@@ -53,25 +57,20 @@
       </section>
 
       <section class="card">
-        <h2>Jogos</h2>
+        <h2 data-i18n="games.title">Games</h2>
         <div id="games" class="games"></div>
         <label class="check">
           <input type="checkbox" id="network" />
-          <span>Aceitar telemetria de outros aparelhos da rede (Xbox, outro PC)</span>
+          <span data-i18n="games.network"
+            >Accept telemetry from other devices on the network (Xbox, another PC)</span
+          >
         </label>
         <details>
-          <summary>Como ligar a telemetria nos jogos</summary>
+          <summary data-i18n="help.summary">How to enable telemetry in the games</summary>
           <h3>Forza Horizon 5</h3>
-          <p>
-            Configurações → HUD e jogabilidade → <b>Data Out</b>: ativado, IP
-            <code>127.0.0.1</code> e a mesma porta configurada acima.
-          </p>
+          <p data-i18n-html="help.forza_html"></p>
           <h3>DiRT Rally 2.0</h3>
-          <p>
-            Em <code>hardware_settings_config.xml</code> (pasta
-            <code>Documents/My Games/DiRT Rally 2.0/hardwaresettings</code>
-            do prefixo do Proton), use:
-          </p>
+          <p data-i18n-html="help.dirt_html"></p>
           <pre>
 &lt;udp enabled="true" extradata="3" ip="127.0.0.1" port="20777" delay="1" /&gt;</pre>
         </details>
@@ -79,28 +78,30 @@
 
       <section class="card">
         <div class="card-head">
-          <h2>LEDs</h2>
+          <h2 data-i18n="leds.title">LEDs</h2>
           <label class="switch">
             <input type="checkbox" id="leds-enabled" />
-            <span>Ativados</span>
+            <span data-i18n="leds.enabled">Enabled</span>
           </label>
         </div>
         <div id="thresholds" class="sliders"></div>
         <div class="sliders">
           <label class="slider">
-            <span>Piscar a partir de</span>
+            <span data-i18n="leds.flash_at">Flash from</span>
             <input type="range" id="flash-at" min="50" max="100" step="1" />
             <output id="flash-at-value"></output>
           </label>
           <label class="slider">
-            <span>Velocidade da piscada</span>
+            <span data-i18n="leds.flash_hz">Flash speed</span>
             <input type="range" id="flash-hz" min="0" max="15" step="1" />
             <output id="flash-hz-value"></output>
           </label>
         </div>
         <div class="actions">
-          <button type="button" id="test">Testar LEDs</button>
-          <button type="button" id="reset" class="ghost">Restaurar padrão</button>
+          <button type="button" id="test" data-i18n="leds.test">Test LEDs</button>
+          <button type="button" id="reset" class="ghost" data-i18n="leds.reset">
+            Reset to defaults
+          </button>
           <span id="saved" class="muted" aria-live="polite"></span>
         </div>
       </section>
@@ -114,12 +115,12 @@
           <span class="game-state muted"></span>
         </div>
         <label class="port">
-          <span>Porta</span>
+          <span data-i18n="games.port">Port</span>
           <input type="number" min="1" max="65535" />
         </label>
         <label class="switch">
           <input type="checkbox" />
-          <span class="sr-only">Ativar</span>
+          <span class="sr-only" data-i18n="games.enable">Enable</span>
         </label>
       </div>
     </template>

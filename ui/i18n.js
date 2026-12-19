@@ -1,0 +1,138 @@
+// Minimal i18n. English is the source language; other locales only override keys.
+// Static markup uses data-i18n (text), data-i18n-html (trusted markup from this file),
+// data-i18n-title and data-i18n-aria-label.
+
+const messages = {
+  en: {
+    "device.searching": "Looking for the wheel…",
+    "device.connected": "Wheel connected",
+    "device.missing": "Wheel not found",
+    "language.label": "Language",
+    "language.auto": "System",
+    "dash.waiting": "Waiting for telemetry…",
+    "dash.paused": "{game} · paused",
+    "dash.testing": "LED test",
+    "dash.max": "max",
+    "dash.rpm": "Engine speed",
+    "dash.leds": "Wheel LEDs",
+    "games.title": "Games",
+    "games.port": "Port",
+    "games.enable": "Enable",
+    "games.disabled": "Disabled",
+    "games.receiving": "Receiving on {address}",
+    "games.waiting": "Waiting on {address}",
+    "games.network": "Accept telemetry from other devices on the network (Xbox, another PC)",
+    "help.summary": "How to enable telemetry in the games",
+    "help.forza_html":
+      "Settings → HUD and Gameplay → <b>Data Out</b>: on, IP <code>127.0.0.1</code> and the same port set above.",
+    "help.dirt_html":
+      "In <code>hardware_settings_config.xml</code> (folder <code>Documents/My Games/DiRT Rally 2.0/hardwaresettings</code> inside the Proton prefix), use:",
+    "leds.title": "LEDs",
+    "leds.enabled": "Enabled",
+    "leds.threshold": "LED {n} lights at",
+    "leds.flash_at": "Flash from",
+    "leds.flash_hz": "Flash speed",
+    "leds.steady": "steady",
+    "leds.test": "Test LEDs",
+    "leds.reset": "Reset to defaults",
+    saved: "Saved",
+    reset_done: "Defaults restored",
+    "problem.wheel_not_found": "No wheel with RPM LEDs found. Is the G29 in PS4 mode?",
+    "problem.led_permission_denied":
+      "No permission to control the LEDs. Install the udev rule (see the README).",
+    "problem.wheel_disconnected": "The wheel was disconnected.",
+    "problem.led_io": "Couldn't write to the LEDs: {detail}",
+    "problem.port_in_use": "Port already in use by another program",
+    "problem.port_permission_denied": "No permission to use this port",
+    "problem.bind_failed": "Couldn't listen: {detail}",
+    "problem.config_save_failed": "Couldn't save the settings: {detail}",
+  },
+  "pt-BR": {
+    "device.searching": "Procurando volante…",
+    "device.connected": "Volante conectado",
+    "device.missing": "Volante não encontrado",
+    "language.label": "Idioma",
+    "language.auto": "Sistema",
+    "dash.waiting": "Aguardando telemetria…",
+    "dash.paused": "{game} · pausado",
+    "dash.testing": "Teste dos LEDs",
+    "dash.max": "máx.",
+    "dash.rpm": "Rotação",
+    "dash.leds": "LEDs do volante",
+    "games.title": "Jogos",
+    "games.port": "Porta",
+    "games.enable": "Ativar",
+    "games.disabled": "Desativado",
+    "games.receiving": "Recebendo em {address}",
+    "games.waiting": "Aguardando em {address}",
+    "games.network": "Aceitar telemetria de outros aparelhos da rede (Xbox, outro PC)",
+    "help.summary": "Como ligar a telemetria nos jogos",
+    "help.forza_html":
+      "Configurações → HUD e jogabilidade → <b>Data Out</b>: ativado, IP <code>127.0.0.1</code> e a mesma porta configurada acima.",
+    "help.dirt_html":
+      "Em <code>hardware_settings_config.xml</code> (pasta <code>Documents/My Games/DiRT Rally 2.0/hardwaresettings</code> do prefixo do Proton), use:",
+    "leds.title": "LEDs",
+    "leds.enabled": "Ativados",
+    "leds.threshold": "LED {n} acende em",
+    "leds.flash_at": "Piscar a partir de",
+    "leds.flash_hz": "Velocidade da piscada",
+    "leds.steady": "fixo",
+    "leds.test": "Testar LEDs",
+    "leds.reset": "Restaurar padrão",
+    saved: "Salvo",
+    reset_done: "Padrão restaurado",
+    "problem.wheel_not_found": "Nenhum volante com LEDs de RPM encontrado. O G29 está no modo PS4?",
+    "problem.led_permission_denied":
+      "Sem permissão para controlar os LEDs. Instale a regra udev (veja o README).",
+    "problem.wheel_disconnected": "O volante foi desconectado.",
+    "problem.led_io": "Erro ao acessar os LEDs: {detail}",
+    "problem.port_in_use": "Porta já está em uso por outro programa",
+    "problem.port_permission_denied": "Sem permissão para usar esta porta",
+    "problem.bind_failed": "Não foi possível escutar: {detail}",
+    "problem.config_save_failed": "Não foi possível salvar a configuração: {detail}",
+  },
+};
+
+/** Languages offered in the selector, each labeled in its own language. */
+export const LANGUAGES = [
+  { code: "en", name: "English" },
+  { code: "pt-BR", name: "Português (Brasil)" },
+];
+
+let current = "en";
+
+/** Picks the UI language from the saved preference ("auto" follows the system). */
+export function resolveLanguage(preference) {
+  if (preference && preference !== "auto" && messages[preference]) return preference;
+  for (const lang of navigator.languages ?? [navigator.language]) {
+    if (!lang) continue;
+    if (messages[lang]) return lang;
+    if (lang.toLowerCase().startsWith("pt")) return "pt-BR";
+  }
+  return "en";
+}
+
+export function setLanguage(lang) {
+  current = messages[lang] ? lang : "en";
+  document.documentElement.lang = current;
+  translateStatic();
+}
+
+export const locale = () => current;
+
+/** Translates a key, filling `{name}` placeholders from `params`. */
+export function t(key, params = {}) {
+  const text = messages[current][key] ?? messages.en[key] ?? key;
+  return text.replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? ""));
+}
+
+export function translateStatic(root = document) {
+  root.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
+  root
+    .querySelectorAll("[data-i18n-html]")
+    .forEach((el) => (el.innerHTML = t(el.dataset.i18nHtml)));
+  root.querySelectorAll("[data-i18n-title]").forEach((el) => (el.title = t(el.dataset.i18nTitle)));
+  root
+    .querySelectorAll("[data-i18n-aria-label]")
+    .forEach((el) => el.setAttribute("aria-label", t(el.dataset.i18nAriaLabel)));
+}
