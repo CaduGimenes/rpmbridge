@@ -4,10 +4,13 @@
 //! through raw HID reports ([`hid`]), using the same command the kernel driver sends.
 
 pub mod hid;
+// sysfs only exists on Linux (and its LED names, with `::`, aren't valid Windows paths).
+#[cfg(not(windows))]
 mod sysfs;
 
 use std::io;
 
+#[cfg(not(windows))]
 pub use sysfs::{SysfsLeds, SYSFS_LEDS};
 
 pub const LED_COUNT: usize = 5;
