@@ -6,7 +6,7 @@
 # Arch / CachyOS
 sudo pacman -S --needed base-devel rustup webkit2gtk-4.1 xdotool librsvg nodejs npm
 rustup default stable
-npm install        # commitlint, Prettier and the commit hook (husky)
+npm install        # commitlint, Prettier, the commit hook (husky) and the Tauri CLI
 ```
 
 On Windows, install [Rust](https://rustup.rs) with the MSVC build tools and Node.js; WebView2

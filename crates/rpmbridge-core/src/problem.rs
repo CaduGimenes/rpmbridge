@@ -32,6 +32,8 @@ pub enum Problem {
     /// No ETS2/ATS install was found in the Steam libraries.
     TruckGameNotFound,
     ScsPluginInstallFailed(String),
+    /// A running game has the plugin loaded, so it can't be replaced (Windows).
+    ScsPluginInUse,
     /// No Assetto Corsa install was found in the Steam libraries.
     AssettoCorsaNotFound,
     AcAppInstallFailed(String),

@@ -107,7 +107,7 @@ pub fn install_app(games: &[PathBuf]) -> io::Result<Vec<PathBuf>> {
         let dir = game.join(APP_DIR);
         fs::create_dir_all(&dir)?;
         let path = dir.join(APP_FILE);
-        fs::write(&path, APP_SOURCE)?;
+        crate::files::replace(&path, APP_SOURCE.as_bytes())?;
         installed.push(path);
     }
     Ok(installed)

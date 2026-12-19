@@ -47,21 +47,27 @@ mod windows {
     }
 
     impl HidLeds {
-        /// Opens the first connected wheel that has RPM LEDs.
+        /// Opens the first connected wheel that has RPM LEDs. A wheel shows up as several HID
+        /// interfaces and some can't be opened, so failures only count if nothing opens.
         pub fn discover() -> io::Result<Option<Self>> {
             let api = HidApi::new().map_err(io::Error::other)?;
+            let mut error = None;
             for info in api.device_list() {
                 let Some(name) = wheel_name(info.vendor_id(), info.product_id()) else {
                     continue;
                 };
-                let device = info.open_device(&api).map_err(io::Error::other)?;
-                return Ok(Some(Self {
-                    device,
-                    name,
-                    current: None,
-                }));
+                match info.open_device(&api) {
+                    Ok(device) => {
+                        return Ok(Some(Self {
+                            device,
+                            name,
+                            current: None,
+                        }))
+                    }
+                    Err(e) => error = Some(io::Error::other(e)),
+                }
             }
-            Ok(None)
+            error.map_or(Ok(None), Err)
         }
     }
 

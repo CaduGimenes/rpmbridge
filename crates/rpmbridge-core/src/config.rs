@@ -37,10 +37,22 @@ pub struct Config {
     pub check_updates: bool,
 }
 
+/// Missing fields in the file get their defaults: enabled, and port `0`, which
+/// [`Config::sanitized`] replaces with the game's default port.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ListenerConfig {
     pub enabled: bool,
     pub port: u16,
+}
+
+impl Default for ListenerConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            port: 0,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -194,6 +206,35 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fills_in_missing_listener_fields() {
+        let dir = std::env::temp_dir().join(format!("rpmbridge-config-{}", std::process::id()));
+        fs::create_dir_all(&dir).expect("create");
+        let path = dir.join("config.json");
+        fs::write(
+            &path,
+            r#"{"forza": {"enabled": false}, "ams2": {"port": 6000}, "language": "pt-BR"}"#,
+        )
+        .expect("write");
+        let c = Config::load_or_default(&path);
+        assert_eq!(
+            c.forza,
+            ListenerConfig {
+                enabled: false,
+                port: 5300
+            }
+        );
+        assert_eq!(
+            c.ams2,
+            ListenerConfig {
+                enabled: true,
+                port: 6000
+            }
+        );
+        assert_eq!(c.language, "pt-BR");
+        fs::remove_dir_all(dir).ok();
+    }
 
     #[test]
     fn sanitize_sorts_and_clamps() {

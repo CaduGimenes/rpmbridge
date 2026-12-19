@@ -5,6 +5,7 @@
 
 pub mod config;
 pub mod engine;
+pub mod files;
 pub mod leds;
 pub mod problem;
 pub mod scs_plugin;

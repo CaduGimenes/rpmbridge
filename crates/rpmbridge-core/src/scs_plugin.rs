@@ -32,7 +32,8 @@ pub fn find_games(roots: &[PathBuf]) -> Vec<PathBuf> {
 }
 
 /// Copies the plugin into every build of every game found. `bundled` holds the plugin files
-/// shipped with the app. Returns what was installed; empty if no game was found.
+/// shipped with the app. Returns what was installed; empty if no game was found. Fails with
+/// [`io::ErrorKind::ResourceBusy`] if a running game has the plugin loaded (Windows).
 pub fn install(bundled: &Path, games: &[PathBuf]) -> io::Result<Vec<Installed>> {
     let mut installed = Vec::new();
     for game in games {
@@ -55,7 +56,7 @@ pub fn install(bundled: &Path, games: &[PathBuf]) -> io::Result<Vec<Installed>> 
             let plugins = bin.join("plugins");
             fs::create_dir_all(&plugins)?;
             let path = plugins.join(file);
-            fs::copy(&source, &path)?;
+            crate::files::replace(&path, &fs::read(&source)?)?;
             installed.push(Installed {
                 game: name.clone(),
                 path,

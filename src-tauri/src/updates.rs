@@ -53,8 +53,16 @@ pub async fn check_update(
     app: AppHandle,
     pending: State<'_, PendingUpdate>,
 ) -> Result<Option<UpdateInfo>, Problem> {
+    // On Windows the updater runs the installer and exits the process right away, so the LEDs
+    // are turned off here (the plugin's own hook, `cleanup_before_exit`, is kept).
+    let handle = app.clone();
     let update = app
-        .updater()
+        .updater_builder()
+        .on_before_exit(move || {
+            handle.state::<crate::AppState>().engine.shutdown();
+            handle.cleanup_before_exit();
+        })
+        .build()
         .map_err(|e| Problem::UpdateCheckFailed(e.to_string()))?
         .check()
         .await

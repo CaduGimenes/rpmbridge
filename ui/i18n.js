@@ -70,6 +70,8 @@ const messages = {
     "problem.truck_game_not_found":
       "ETS2 or ATS wasn't found in your Steam libraries. Install the plugin by hand (see the README).",
     "problem.scs_plugin_install_failed": "Couldn't install the plugin: {detail}",
+    "problem.scs_plugin_in_use":
+      "A running game has the plugin loaded. Close ETS2/ATS and try again.",
     "about.title": "About",
     "about.version": "Version {version}",
     "update.available": "RPM Bridge {version} is available.",
@@ -154,6 +156,8 @@ const messages = {
     "problem.truck_game_not_found":
       "ETS2 ou ATS não encontrado nas bibliotecas da Steam. Instale o plugin manualmente (veja o README).",
     "problem.scs_plugin_install_failed": "Não foi possível instalar o plugin: {detail}",
+    "problem.scs_plugin_in_use":
+      "Um jogo aberto está usando o plugin. Feche o ETS2/ATS e tente de novo.",
     "about.title": "Sobre",
     "about.version": "Versão {version}",
     "update.available": "O RPM Bridge {version} está disponível.",
