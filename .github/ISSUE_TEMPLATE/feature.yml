@@ -1,15 +1,15 @@
-name: Sugestão
-description: Novo jogo, volante ou funcionalidade
+name: Feature request
+description: New game, wheel or feature
 labels: [enhancement]
 body:
   - type: textarea
-    id: ideia
+    id: idea
     attributes:
-      label: O que você gostaria?
+      label: What would you like?
     validations:
       required: true
   - type: textarea
-    id: contexto
+    id: context
     attributes:
-      label: Contexto
-      description: Para jogo novo, diga se ele tem telemetria UDP e onde ela é documentada.
+      label: Context
+      description: For a new game, say whether it has UDP telemetry and where it is documented.
