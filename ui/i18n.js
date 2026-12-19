@@ -52,6 +52,13 @@ const messages = {
     "problem.port_permission_denied": "No permission to use this port",
     "problem.bind_failed": "Couldn't listen: {detail}",
     "problem.config_save_failed": "Couldn't save the settings: {detail}",
+    "help.scs_html":
+      "These games need a telemetry plugin. Close the game, click the button to copy it into every ETS2/ATS install found in Steam, then start the game and accept the SDK message. To change the port, restart the game afterwards.",
+    "help.scs_install": "Install the plugin",
+    "help.scs_installed": "Plugin installed in {games}",
+    "problem.truck_game_not_found":
+      "ETS2 or ATS wasn't found in your Steam libraries. Install the plugin by hand (see the README).",
+    "problem.scs_plugin_install_failed": "Couldn't install the plugin: {detail}",
     "about.title": "About",
     "about.version": "Version {version}",
     "update.available": "RPM Bridge {version} is available.",
@@ -118,6 +125,13 @@ const messages = {
     "problem.port_permission_denied": "Sem permissão para usar esta porta",
     "problem.bind_failed": "Não foi possível escutar: {detail}",
     "problem.config_save_failed": "Não foi possível salvar a configuração: {detail}",
+    "help.scs_html":
+      "Esses jogos precisam de um plugin de telemetria. Feche o jogo, clique no botão para copiá-lo para todas as instalações do ETS2/ATS encontradas na Steam, depois abra o jogo e aceite a mensagem do SDK. Se mudar a porta, reinicie o jogo.",
+    "help.scs_install": "Instalar o plugin",
+    "help.scs_installed": "Plugin instalado em {games}",
+    "problem.truck_game_not_found":
+      "ETS2 ou ATS não encontrado nas bibliotecas da Steam. Instale o plugin manualmente (veja o README).",
+    "problem.scs_plugin_install_failed": "Não foi possível instalar o plugin: {detail}",
     "about.title": "Sobre",
     "about.version": "Versão {version}",
     "update.available": "O RPM Bridge {version} está disponível.",

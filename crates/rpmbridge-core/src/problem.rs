@@ -29,6 +29,9 @@ pub enum Problem {
     UpdateInstallFailed(String),
     /// Only the AppImage can replace itself; other installs must be updated by hand.
     UpdateUnsupported,
+    /// No ETS2/ATS install was found in the Steam libraries.
+    TruckGameNotFound,
+    ScsPluginInstallFailed(String),
 }
 
 impl Problem {

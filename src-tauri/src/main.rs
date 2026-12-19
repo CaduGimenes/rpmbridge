@@ -14,6 +14,7 @@ use std::sync::{Mutex, PoisonError};
 use rpmbridge_core::config::Config;
 use rpmbridge_core::engine::{Engine, Status};
 use rpmbridge_core::problem::Problem;
+use rpmbridge_core::scs_plugin::{self, Installed};
 use tauri::{Emitter, Manager, RunEvent, State};
 
 /// Event name used to push engine state to the UI.
@@ -74,6 +75,30 @@ async fn install_udev_rule() -> Result<(), Problem> {
         .map_err(|e| Problem::UdevInstallFailed(e.to_string()))?
 }
 
+/// Copies the ETS2/ATS telemetry plugin shipped with the app into every install of the games.
+#[tauri::command]
+async fn install_scs_plugin(app: tauri::AppHandle) -> Result<Vec<Installed>, Problem> {
+    let bundled = app
+        .path()
+        .resource_dir()
+        .map_err(|e| Problem::ScsPluginInstallFailed(e.to_string()))?
+        .join("plugins");
+    tauri::async_runtime::spawn_blocking(move || {
+        let games = scs_plugin::find_games(&scs_plugin::steam_roots());
+        if games.is_empty() {
+            return Err(Problem::TruckGameNotFound);
+        }
+        let installed = scs_plugin::install(&bundled, &games)
+            .map_err(|e| Problem::ScsPluginInstallFailed(e.to_string()))?;
+        if installed.is_empty() {
+            return Err(Problem::TruckGameNotFound);
+        }
+        Ok(installed)
+    })
+    .await
+    .map_err(|e| Problem::ScsPluginInstallFailed(e.to_string()))?
+}
+
 #[tauri::command]
 fn test_leds(state: State<'_, AppState>) {
     state.engine.test_leds();
@@ -105,6 +130,7 @@ fn main() {
             reset_config,
             test_leds,
             install_udev_rule,
+            install_scs_plugin,
             updates::app_info,
             updates::check_update,
             updates::install_update,

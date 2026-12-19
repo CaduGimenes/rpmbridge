@@ -22,6 +22,8 @@ pub const LANGUAGES: [&str; 2] = ["en", "pt-BR"];
 pub struct Config {
     pub forza: ListenerConfig,
     pub dirt_rally2: ListenerConfig,
+    /// ETS2 and ATS. The plugin reads this port from this file when the game starts.
+    pub truck_simulator: ListenerConfig,
     /// Accept packets from the local network, not only from `127.0.0.1`.
     pub accept_from_network: bool,
     pub leds: LedConfig,
@@ -59,6 +61,10 @@ impl Default for Config {
             dirt_rally2: ListenerConfig {
                 enabled: true,
                 port: 20777,
+            },
+            truck_simulator: ListenerConfig {
+                enabled: true,
+                port: 20900,
             },
             accept_from_network: false,
             leds: LedConfig::default(),
@@ -112,6 +118,7 @@ impl Config {
         match game {
             Game::ForzaHorizon5 => &self.forza,
             Game::DirtRally2 => &self.dirt_rally2,
+            Game::TruckSimulator => &self.truck_simulator,
         }
     }
 
@@ -132,6 +139,9 @@ impl Config {
         }
         if self.dirt_rally2.port == 0 {
             self.dirt_rally2.port = defaults.dirt_rally2.port;
+        }
+        if self.truck_simulator.port == 0 {
+            self.truck_simulator.port = defaults.truck_simulator.port;
         }
 
         if !LANGUAGES.contains(&self.language.as_str()) {

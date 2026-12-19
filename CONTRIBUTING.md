@@ -15,13 +15,14 @@ is already part of Windows 10 and 11. The LED code for each system lives in
 
 ## Layout
 
-| Path                    | What it is                                                           |
-| ----------------------- | -------------------------------------------------------------------- |
-| `crates/rpmbridge-core` | GUI-free logic: telemetry parsers, LED mapping, sysfs and HID access |
-| `src-tauri`             | Tauri app: window, commands and the bridge between core and UI       |
-| `ui`                    | Plain HTML/CSS/JS UI, no bundler; translations live in `ui/i18n.js`  |
-| `assets`                | Logo and icon sources (SVG)                                          |
-| `packaging`             | udev rule and distribution files                                     |
+| Path                    | What it is                                                                                |
+| ----------------------- | ----------------------------------------------------------------------------------------- |
+| `crates/rpmbridge-core` | GUI-free logic: telemetry parsers, LED mapping, sysfs and HID access                      |
+| `crates/rpmbridge-scs`  | ETS2/ATS telemetry plugin (a library loaded by the game); the only crate allowed `unsafe` |
+| `src-tauri`             | Tauri app: window, commands and the bridge between core and UI                            |
+| `ui`                    | Plain HTML/CSS/JS UI, no bundler; translations live in `ui/i18n.js`                       |
+| `assets`                | Logo and icon sources (SVG)                                                               |
+| `packaging`             | udev rule and distribution files                                                          |
 
 ## Before opening a PR
 
@@ -94,3 +95,8 @@ by hand once: older installs can't verify updates signed with the new key.
 1. Write the parser in `crates/rpmbridge-core/src/telemetry/<game>.rs`, returning a `Sample`.
 2. Add the variant to `Game` and a test with a sample packet.
 3. Document in the README how to turn on telemetry in the game.
+4. Add its listener (enabled + default port) to `Config`, and its key and label to `CONFIG_KEY`
+   and `GAME_LABELS` in `ui/main.js`, with any help text in both languages.
+
+Games without UDP telemetry need something that runs inside the game and sends it, like the
+ETS2/ATS plugin in `crates/rpmbridge-scs`.

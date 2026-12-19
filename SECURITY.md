@@ -18,6 +18,10 @@ wheel over HID (Windows).
 The optional udev rule makes only the `brightness` files of `*::RPM1`–`*::RPM5` LEDs writable
 by regular users.
 
+The ETS2/ATS plugin runs inside the game process. It only reads the truck's RPM, RPM limit, gear
+and speed from the game's telemetry SDK, reads the app's settings file for the port and sends a
+small UDP packet to `127.0.0.1`. Installing it copies one file into the game's `bin` folder.
+
 The app also checks GitHub for new releases (can be turned off under **About**). The AppImage
 and the Windows build only install an update if its signature matches the updater key built into the app; the
 private key exists only as a GitHub Actions secret.

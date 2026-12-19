@@ -13,7 +13,7 @@ See README.md (usage) and CONTRIBUTING.md (layout, language, commits, releases).
   commits or PRs.
 - Version and CHANGELOG belong to release-plz: don't edit `version` in Cargo.toml by hand.
 - `main` is protected: every change goes through a squash-merged PR with passing checks.
-- Release files (AppImage, tarball, Windows installer, SHA256SUMS, attestations) are built only by the
+- Release files (AppImage, tarball, Windows installer, ETS2/ATS plugin zip, SHA256SUMS, attestations) are built only by the
   `Release assets` workflow, after a release is cut, and it publishes the draft release.
   Don't build them on PRs or locally.
 - The updater (`src-tauri/src/updates.rs`) reads `latest.json` from the latest release; the
@@ -21,6 +21,8 @@ See README.md (usage) and CONTRIBUTING.md (layout, language, commits, releases).
   `plugins.updater.pubkey` unless rotating the key (see CONTRIBUTING.md).
 - Actions are pinned by commit SHA with the version in a comment; Dependabot keeps them updated.
 - New logic goes in `rpmbridge-core` with tests; `src-tauri` only bridges to the UI.
+- `crates/rpmbridge-scs` is the only crate with `unsafe` (the game's C API): every unsafe block
+  needs a `// SAFETY:` comment, and the struct layouts are checked against the SDK sizes in tests.
 - The app runs on the gaming PC (CachyOS). On the dev server, build through Docker (local image
   `rpmbridge-build`: Arch + Rust + WebKitGTK):
   `docker run --rm -u "$(id -u):$(id -g)" -e CARGO_HOME=/cargo -v rpmbridge-cargo:/cargo -v "$PWD":/src -w /src rpmbridge-build cargo test --workspace`

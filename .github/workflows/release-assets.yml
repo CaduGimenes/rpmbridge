@@ -6,6 +6,7 @@ name: Release assets
 #   rpmbridge-<version>-x86_64-unknown-linux-gnu.tar.gz     Linux binary + udev rule (needs webkit2gtk-4.1)
 #   99-rpmbridge-leds.rules                                 udev rule for manual installs
 #   rpmbridge-<version>-x64-setup.exe                       Windows installer
+#   rpmbridge-scs-plugin-<version>.zip                      ETS2/ATS telemetry plugin, for manual installs
 #   *.sig                                                   updater signatures of the AppImage and installer
 #   latest.json                                             manifest read by the in-app updater
 #   SHA256SUMS                                              checksums of all of the above
@@ -36,8 +37,30 @@ env:
   TAG: ${{ inputs.tag }}
 
 jobs:
+  # The ETS2/ATS plugin for Windows. Both the Windows installer and the AppImage bundle it
+  # (on Linux the games can also run through Proton).
+  scs-windows:
+    name: Build the Windows ETS2/ATS plugin
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo build -p rpmbridge-scs --release --locked
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scs-windows
+          path: target/release/rpmbridge_scs.dll
+          if-no-files-found: error
+
   linux:
     name: Build Linux files
+    needs: scs-windows
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -55,6 +78,14 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: scs-windows
+          path: plugins
+      - name: Build the ETS2/ATS plugin
+        run: |
+          cargo build -p rpmbridge-scs --release --locked
+          cp target/release/librpmbridge_scs.so plugins/rpmbridge_scs.so
       - name: Build the app and the AppImage
         env:
           # linuxdeploy is itself an AppImage: extract it instead of mounting, so no FUSE is needed.
@@ -64,7 +95,10 @@ jobs:
           # Signs the AppImage for the in-app updater (public key in tauri.conf.json).
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: npx --yes @tauri-apps/cli@2 build --bundles appimage -- --locked
+        run: >-
+          npx --yes @tauri-apps/cli@2 build --bundles appimage
+          --config '{"bundle":{"resources":{"../plugins/rpmbridge_scs.so":"plugins/rpmbridge_scs.so","../plugins/rpmbridge_scs.dll":"plugins/rpmbridge_scs.dll"}}}'
+          -- --locked
       - name: Package files
         run: |
           version="${TAG#v}"
@@ -77,14 +111,20 @@ jobs:
           cp target/release/bundle/appimage/*.AppImage "dist/${appimage}"
           cp target/release/bundle/appimage/*.AppImage.sig "dist/${appimage}.sig"
           cp packaging/99-rpmbridge-leds.rules dist/
+          # Same layout as the games' bin folder, so it can be extracted straight into it.
+          mkdir -p scs/linux_x64/plugins scs/win_x64/plugins
+          cp plugins/rpmbridge_scs.so scs/linux_x64/plugins/
+          cp plugins/rpmbridge_scs.dll scs/win_x64/plugins/
+          (cd scs && zip -r "../dist/rpmbridge-scs-plugin-${version}.zip" .)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: linux
+          name: release-linux
           path: dist/*
           if-no-files-found: error
 
   windows:
     name: Build Windows installer
+    needs: scs-windows
     runs-on: windows-latest
     defaults:
       run:
@@ -101,11 +141,18 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: scs-windows
+          path: plugins
       - name: Build the app and the installer
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: npx --yes @tauri-apps/cli@2 build --bundles nsis -- --locked
+        run: >-
+          npx --yes @tauri-apps/cli@2 build --bundles nsis
+          --config '{"bundle":{"resources":{"../plugins/rpmbridge_scs.dll":"plugins/rpmbridge_scs.dll"}}}'
+          -- --locked
       - name: Package files
         run: |
           version="${TAG#v}"
@@ -115,7 +162,7 @@ jobs:
           cp target/release/bundle/nsis/*-setup.exe.sig "dist/${setup}.sig"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: windows
+          name: release-windows
           path: dist/*
           if-no-files-found: error
 
@@ -131,6 +178,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          pattern: release-*
           path: dist
           merge-multiple: true
       - name: Write the updater manifest and checksums
