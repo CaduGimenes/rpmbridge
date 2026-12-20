@@ -1,0 +1,11 @@
+# Commit message rules, checked by committed (https://github.com/crate-ci/committed) in CI and in
+# the optional commit hook (.githooks/commit-msg).
+style = "conventional"
+allowed_types = ["build", "chore", "ci", "docs", "feat", "fix", "perf", "refactor", "revert", "style", "test"]
+subject_length = 100
+line_length = 100
+# committed can only require a capital letter, not forbid one.
+subject_capitalized = false
+imperative_subject = false
+# Squash merges end the subject with " (#123)".
+subject_not_punctuated = false

@@ -4,12 +4,15 @@
 
 ```sh
 # Arch / CachyOS
-sudo pacman -S --needed base-devel rustup webkit2gtk-4.1 xdotool librsvg nodejs npm
+sudo pacman -S --needed base-devel rustup webkit2gtk-4.1 xdotool librsvg
 rustup default stable
-npm install        # commitlint, Prettier, the commit hook (husky) and the Tauri CLI
+cargo install dprint --locked      # formats Markdown, YAML, JSON, HTML, CSS and JS
+# Optional: check commit messages when committing
+cargo install committed --locked
+git config core.hooksPath .githooks
 ```
 
-On Windows, install [Rust](https://rustup.rs) with the MSVC build tools and Node.js; WebView2
+On Windows, install [Rust](https://rustup.rs) with the MSVC build tools; WebView2
 is already part of Windows 10 and 11. The LED code for each system lives in
 `crates/rpmbridge-core/src/leds/` (`sysfs.rs` for Linux, `hid.rs` for Windows).
 
@@ -30,7 +33,7 @@ is already part of Windows 10 and 11. The LED code for each system lives in
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
-npx prettier --check .
+dprint check
 ```
 
 Every PR needs the checks to pass and an approval from the maintainer (see
@@ -47,7 +50,7 @@ translated in the UI.
 ## Commits and versions
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/) and are checked by
-commitlint (local hook and CI). PRs are squash-merged, so the PR title becomes the commit on
+committed (CI and the optional hook, rules in `committed.toml`). PRs are squash-merged, so the PR title becomes the commit on
 `main` and must follow the same format.
 
 | Type                                                               | Next version (while 0.x)                         |
@@ -86,7 +89,7 @@ the version by hand. To rebuild the files of a release that is still a draft, ru
 The in-app updater only installs AppImages and installers signed with the key whose public half is in
 `src-tauri/tauri.conf.json` (`plugins.updater.pubkey`). The private key and its password live
 only in the `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secrets. If
-they're lost or leaked, generate a new pair with `npx @tauri-apps/cli signer generate`, replace
+they're lost or leaked, generate a new pair with `cargo tauri signer generate` (`cargo install tauri-cli --locked`), replace
 the secrets and the public key, and note in the release that users must download that version
 by hand once: older installs can't verify updates signed with the new key.
 

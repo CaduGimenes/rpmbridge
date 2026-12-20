@@ -18,7 +18,11 @@ Real shift lights on Linux and Windows: lights up the **Logitech G29 rev LEDs** 
 The UI is available in English and Brazilian Portuguese.
 
 <p align="center">
-  <img src="assets/screenshot.png" alt="RPM Bridge showing Forza Horizon 5 at 6,900 RPM with three LEDs lit" width="560" />
+  <img
+    src="assets/screenshot.png"
+    alt="RPM Bridge showing Forza Horizon 5 at 6,900 RPM with three LEDs lit"
+    width="560"
+  />
 </p>
 
 > **Status:** early versions. Bug reports and feedback from other setups are very welcome:

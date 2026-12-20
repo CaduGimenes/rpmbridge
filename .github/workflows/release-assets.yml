@@ -36,6 +36,11 @@ permissions:
 
 env:
   TAG: ${{ inputs.tag }}
+  # Prebuilt Tauri CLI from https://github.com/tauri-apps/tauri/releases. Update by hand: the
+  # version and the SHA-256 of both files (`sha256sum` of each download).
+  TAURI_CLI_VERSION: 2.13.1
+  TAURI_CLI_SHA256_LINUX: a7ce5f42f83c7c6d943b64497969a36d496ca7a10f5be1c4e231e4c29684a245
+  TAURI_CLI_SHA256_WINDOWS: b4ecddd30c3150e0c9ca829a2b65d8c56e03adfb94bb9bb2437cafb2c0b32f3c
 
 jobs:
   # The ETS2/ATS plugin for Windows. Both the Windows installer and the AppImage bundle it
@@ -74,11 +79,14 @@ jobs:
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: stable
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-      # The Tauri CLI version is pinned in package-lock.json.
-      - run: npm ci
+      - name: Install the Tauri CLI
+        run: |
+          curl -fsSLo cargo-tauri.tgz "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v${TAURI_CLI_VERSION}/cargo-tauri-x86_64-unknown-linux-gnu.tgz"
+          echo "${TAURI_CLI_SHA256_LINUX}  cargo-tauri.tgz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf cargo-tauri.tgz -C "$RUNNER_TEMP/bin" cargo-tauri
+          rm cargo-tauri.tgz
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: scs-windows
@@ -97,7 +105,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: >-
-          npx tauri build --bundles appimage
+          cargo-tauri build --bundles appimage
           --config '{"bundle":{"resources":{"../plugins/rpmbridge_scs.so":"plugins/rpmbridge_scs.so","../plugins/rpmbridge_scs.dll":"plugins/rpmbridge_scs.dll"}}}'
           -- --locked
       - name: Package files
@@ -138,11 +146,14 @@ jobs:
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: stable
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-      # The Tauri CLI version is pinned in package-lock.json.
-      - run: npm ci
+      - name: Install the Tauri CLI
+        run: |
+          curl -fsSLo cargo-tauri.zip "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v${TAURI_CLI_VERSION}/cargo-tauri-x86_64-pc-windows-msvc.zip"
+          echo "${TAURI_CLI_SHA256_WINDOWS}  cargo-tauri.zip" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          7z x cargo-tauri.zip -o"$RUNNER_TEMP/bin" cargo-tauri.exe
+          rm cargo-tauri.zip
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: scs-windows
@@ -152,7 +163,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: >-
-          npx tauri build --bundles nsis
+          cargo-tauri build --bundles nsis
           --config '{"bundle":{"resources":{"../plugins/rpmbridge_scs.dll":"plugins/rpmbridge_scs.dll"}}}'
           -- --locked
       - name: Package files

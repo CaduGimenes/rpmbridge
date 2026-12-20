@@ -10,11 +10,7 @@
   --amber: #ffb800;
   --red: #ff3b30;
   --radius: 14px;
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    sans-serif;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 15px;
 }
 
@@ -179,9 +175,7 @@ main {
   border-radius: 50%;
   background: #23262e;
   border: 2px solid #2c3039;
-  transition:
-    background 40ms,
-    box-shadow 40ms;
+  transition: background 40ms, box-shadow 40ms;
 }
 
 .led.on.green {

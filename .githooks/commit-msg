@@ -1,0 +1,8 @@
+#!/bin/sh
+# Checks the commit message with committed (rules in committed.toml).
+# Enable once: cargo install committed --locked && git config core.hooksPath .githooks
+if ! command -v committed >/dev/null 2>&1; then
+  echo "commit-msg: committed not found, skipping (cargo install committed --locked)" >&2
+  exit 0
+fi
+exec committed --commit-file "$1"
