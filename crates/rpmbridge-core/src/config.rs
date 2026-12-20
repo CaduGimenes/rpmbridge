@@ -102,7 +102,7 @@ impl Default for LedConfig {
     fn default() -> Self {
         Self {
             enabled: true,
-            thresholds: [0.70, 0.77, 0.84, 0.90, 0.94],
+            thresholds: [0.45, 0.57, 0.70, 0.82, 0.94],
             flash_at: 0.97,
             flash_hz: 8.0,
         }

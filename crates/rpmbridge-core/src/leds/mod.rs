@@ -61,8 +61,9 @@ mod tests {
     fn mask_fills_from_first_led() {
         let cfg = LedConfig::default();
         assert_eq!(led_mask(0.0, &cfg, 0.0), 0);
-        assert_eq!(led_mask(0.71, &cfg, 0.0), 0b0_0001);
-        assert_eq!(led_mask(0.85, &cfg, 0.0), 0b0_0111);
+        assert_eq!(led_mask(0.44, &cfg, 0.0), 0);
+        assert_eq!(led_mask(0.46, &cfg, 0.0), 0b0_0001);
+        assert_eq!(led_mask(0.75, &cfg, 0.0), 0b0_0111);
         assert_eq!(led_mask(0.95, &cfg, 0.0), ALL_ON);
     }
 
