@@ -6,9 +6,6 @@
 # Tauri (generated at build time)
 /src-tauri/gen/schemas/
 
-# Node (lint tooling)
-node_modules/
-
 # Release artifacts
 /dist/
 

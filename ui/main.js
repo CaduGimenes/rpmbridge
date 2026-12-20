@@ -410,8 +410,9 @@ async function installUpdate() {
 function bindUpdates() {
   $("update-check").addEventListener("click", () => checkForUpdate(true));
   $("update-install").addEventListener("click", installUpdate);
-  $("update-download").addEventListener("click", () =>
-    invoke("open_release_page", { version: update?.version ?? null }),
+  $("update-download").addEventListener(
+    "click",
+    () => invoke("open_release_page", { version: update?.version ?? null }),
   );
   $("update-dismiss").addEventListener("click", () => {
     update = null;
