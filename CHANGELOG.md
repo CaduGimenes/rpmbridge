@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.2](https://github.com/CaduGimenes/rpmbridge/compare/v0.6.1...v0.6.2) - 2026-12-20
+
+### Fixed
+
+- start the default LED thresholds at 45% ([#35](https://github.com/CaduGimenes/rpmbridge/pull/35))
+
 ## [0.6.1](https://github.com/CaduGimenes/rpmbridge/compare/v0.6.0...v0.6.1) - 2026-12-19
 
 ### Fixed
