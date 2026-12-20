@@ -546,7 +546,7 @@ mod tests {
         );
 
         let sender = UdpSocket::bind("127.0.0.1:0").expect("socket");
-        let packet = forza_packet(6800.0, 8000.0); // 85% -> 3 LEDs
+        let packet = forza_packet(5800.0, 8000.0); // 72.5% -> 3 LEDs
         assert!(
             wait_for(|| {
                 sender.send_to(&packet, ("127.0.0.1", port)).expect("send");
@@ -625,7 +625,7 @@ mod tests {
         let (first, second) = (free_port(), free_port());
         let (engine, (written, statuses)) = start_recording(forza_only(first));
         let sender = UdpSocket::bind("127.0.0.1:0").expect("socket");
-        let packet = forza_packet(6800.0, 8000.0);
+        let packet = forza_packet(5800.0, 8000.0);
         assert!(wait_for(|| {
             sender.send_to(&packet, ("127.0.0.1", first)).expect("send");
             written.lock().expect("lock").last() == Some(&0b0_0111)
@@ -660,7 +660,7 @@ mod tests {
         let port = free_port();
         let (engine, (written, statuses)) = start_recording(forza_only(port));
         let sender = UdpSocket::bind("127.0.0.1:0").expect("socket");
-        let packet = forza_packet(6800.0, 8000.0);
+        let packet = forza_packet(5800.0, 8000.0);
         assert!(wait_for(|| {
             sender.send_to(&packet, ("127.0.0.1", port)).expect("send");
             written.lock().expect("lock").last() == Some(&0b0_0111)
